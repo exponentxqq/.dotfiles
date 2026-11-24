@@ -35,6 +35,10 @@ node $SKCTL doctor                            # 修复 ~/.agents/skills 链接�
 | `dsh-plugin-writer`                                                                       | 自写（本目录 local symlink）                                                                             |
 | `ui-demo`                                                                                 | 自写（本目录 local symlink）                                                                             |
 
+## 共享自检脚本
+
+`spec-*` 四个 skill 的开工/接续/收尾自检与恢复事实由仓库根 `tools/spec-check/` 的分步脚本产出（只读、零依赖，按仓库绝对路径调用，无需安装）：`preflight-plan` / `preflight-flow` / `preflight-apply` / `preflight-done` / `route-check` / `recover`。报告为行式 `VERDICT` + 退出码 `0/1/2`，`unchecked` / `parse-error` 永不视为通过；脚本缺失或 exit 2 时 skill 回退人工检查并注明「脚本未校验」。契约与示例见 `tools/spec-check/README.md`，测试 `node --test tools/spec-check/test`。
+
 宿主侧增删/更新 skill 后 opencode 与 dsh 均即时生效：容器内
 `/home/docker/.agents/skills` 是宿主聚合层的只读 bind mount **实时视图**
 （`findmnt` 佐证），新增/更新后条目立即可见，运行中的 dsh 无需重启即可按名

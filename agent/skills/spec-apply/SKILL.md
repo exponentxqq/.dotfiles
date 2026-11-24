@@ -19,7 +19,7 @@ description: spec 驱动工作流的执行半程——落档后批次执行：�
 
 ## 二、入口与前置检查
 
-①**已落档**：变更目录四件套存在且 `tasks.md` 非空——未落档指回规划（`/spec-plan` 或 `/spec-flow`）；②**进度重建**：恢复/接续进入先按 spec-workflow 恢复协议（编排层路由至此）；独立进入自查三方对齐（勾选态 + 提交历史 + 现存 diff，勾选但无验证证据 → 对现存 diff 跑验证句，通过保持勾选不重派）；③**模式与引擎**：`auto`/`step-task`/`step-group`；引擎 `subagent`（默认）/`team`（可选，**需用户在根会话菜单开启 Team 模式**，模型不能自开；未开启或创建失败按执行失败回退 `subagent` 并留痕）——已预置不重问；④**执行环境**：落档 `design.md` 决策记录执行环境块——隔离 → 子代理项目根与验证目录 = worktree 路径，代码提交落 `feature/<change>`、工件落根仓主工作区；直用主工作区 → 常规落点。worktree 布局与装配手册 = **skill spec-workflow 的 `refs/worktree.md`（唯一权威源，本 skill 跨引用不复制）**；⑤**能力自检**：栈识别结论（writer skill 名）从 design.md 决策记录读取，加载失败按 [failure-modes.md](refs/failure-modes.md) 处置顺序处理。
+①**自检**：项目根跑 `node /home/xuqinqin/develop/dotfiles/tools/spec-check/bin/preflight-apply.mjs --change <变更名>`（首次执行段加 `--write-snapshot`），读 `VERDICT` 与 `!` 行：`ready` 继续；`not-landed`/`tasks-empty` 回规划；`change-missing`/`change-archived` 停下（归档走 done）；`mismatch` 按 [routing.md](refs/routing.md)；**exit 2/`unchecked`（含 `parse=partial`）→ 人工兜底、注明「脚本未校验」，不据此派发**。②**进度重建**：按 spec-workflow 恢复协议；独立进入自查三方对齐。③**模式与引擎**：`auto`/`step-task`/`step-group`；`subagent`（默认）/`team`（需用户开启 Team 模式，未开则回退并留痕）。④**执行环境**（`isolation=`）：有块按隔离（项目根/验证目录 = worktree，代码落 `feature/<change>`、工件落根仓），无块按非隔离；手册 = spec-workflow `refs/worktree.md`；材料缺失按恢复协议第 4 步补复制。⑤**能力自检**（`writer=`）：栈识别结论读 design.md，`writer=unknown` 重识别；失败按 [failure-modes.md](refs/failure-modes.md)。
 
 **压缩后恢复速查（红线级）**：进度只认三方对齐；**路由只认 `/tmp/spec-flow/<change>/routing.md` 快照**（缺失先按映射文件重建，重建前不派发）；绝不重跑已完成任务，从最小编号未完成组继续。
 
@@ -28,7 +28,7 @@ description: spec 驱动工作流的执行半程——落档后批次执行：�
 ```
 while 存在未勾选任务:
     组 = 编号最小的未完成组
-    读 /tmp/spec-flow/<change>/routing.md 路由快照（缺则先重建，重建前不派发）
+    读 /tmp/spec-flow/<change>/routing.md 路由快照（缺则先 `preflight-apply --write-snapshot` 重建，重建前不派发）
     if 引擎 == subagent: 组内每任务派一个 fresh 子代理（同一条消息并发，上限 parallelism；provider/model 必传）
     else:                组内任务 team_task_create(subject, description, blocked_by[], write_scopes[]) 发布（卡含路由键+快照+自证句），具名 implementer（subagent(name=…, provider=…, model=…)）经 team_task_update(id, owner, revision) CAS 认领
     主会话逐任务核对（验证句 + 读改动 + git diff + 回执首行 ROUTE-ACK）→ 通过才勾选 tasks.md
@@ -37,22 +37,22 @@ while 存在未勾选任务:
 
 **共同纪律**：主会话必须自己按**验证句 + diff** 核对，**核对通过才勾选**；**验收须干净窗口**（无并发构建、验证任务真实 executed 无 SKIPPED——展开见 [execution.md](refs/execution.md)）。
 
-**协调纪律（仅 subagent 引擎）**：派发前读登记簿全表与 `routing.md` 路由快照——他人 `state=active` 的写范围一律让路；升级判据见 `coordination.md §9`（单条；只提示不自动切）；组内并发派发前先登记全批条目（含 `route=<快照值>`）并回填 `name`；每个 fresh 子代理的提示须粘贴 coordination.md §4 注入段全文。
+**协调纪律（仅 subagent 引擎）**：派发前核对登记簿全表与路由快照（`/tmp/spec-flow/<change>/routing.md`）——他人 `state=active` 的写范围一律让路；升级判据见 `coordination.md §9`（单条；只提示不自动切）；组内并发派发前先登记全批条目（含 `route=<快照值>`）并回填 `name`；每个 fresh 子代理的提示须粘贴 coordination.md §4 注入段全文。
 
-展开内容按消费时机外移 **refs/**：**派发前（两引擎）读 [execution.md](refs/execution.md)**（编排、模式与提交、干净窗口、留痕、提示模板、回执格式）；**派发前读 [routing.md](refs/routing.md)**（执行键路由、三档回退、白名单、读图、自检）；**仅 subagent 引擎派发前另读 [coordination.md](refs/coordination.md)**（登记簿、检查点、上行格式、注入段与升级判据）；**异常先读 [failure-modes.md](refs/failure-modes.md)**。
+展开内容按消费时机外移 **refs/**：**阶段开工首读 [execution.md](refs/execution.md)（两引擎）**（编排、模式与提交、干净窗口、留痕、模板）；**阶段开工首读 [routing.md](refs/routing.md)，异常再读**（执行键路由、三档回退、白名单、读图、自检与快照）；**仅 subagent 引擎派发前查 [coordination.md](refs/coordination.md)**（登记簿、检查点、上行、注入段）；**异常先读 [failure-modes.md](refs/failure-modes.md)**。
 
 ## 四、执行期待决中转
 
-执行子代理**不能直接向用户提问**（`DELEGATED_CALLER`，平台设计不是故障）——它在产物与回执**上浮**待决项 → 主会话**当批次即时代问**（≤5 问/轮附推荐）→ 回送策略：**同实例续话优先**（`send_message(agent="<name>")` 续轮），冷目标走**冷兜底重派**（新名 `-r2`）。**不得把待决项静默变成假设**，不得为等答复阻塞轮询。展开见 [execution.md](refs/execution.md)。**上行通道**：子代理可 `send_message(agent="lead")` 直报主会话（单发不候复，决/异两类，格式见 coordination.md §5），与回执上浮并行——上行不替代回执、不候答复。
+执行子代理**不能直接向用户提问**（`DELEGATED_CALLER`，平台设计不是故障）——它在产物与回执**上浮**待决项 → 主会话**当批次即时代问**（≤5 问/轮附推荐）→ 回送：**同实例续话优先**（`send_message(agent="<name>")`），冷目标走**冷兜底重派**（新名 `-r2`）。**不得把待决项静默变成假设**，不得为等答复阻塞轮询。展开见 [execution.md](refs/execution.md)。**上行通道**：子代理可 `send_message(agent="lead")` 直报主会话（单发不候复），与回执上浮并行——上行不替代回执、不候答复。
 
 ## 五、模型路由（执行侧）
 
-映射文件 **`/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml`**（绝对路径，与规划半程共用）：本 skill 消费 `apply`（执行任务子代理，**两引擎均适用**——fresh 子代理才支持模型选择）、`vision`（读图）、`engine`、`parallelism`；`verify` 由 spec-done 复用。优先级 `--model` > 映射文件 > 继承会话模型。**路由快照（防压缩丢失）**：阶段开工把解析结果写入 `/tmp/spec-flow/<change>/routing.md`；每次派发显式传 `provider`/`model` 并在登记行记 `route`；子代理自证模型不符即停手（`ROUTE-MISMATCH`）。**三档回退**（fallback 重派一次 → 继承会话模型一次 → 报告暂停，不反复重试）与**读图改道 vision** 展开唯一权威源 = [routing.md](refs/routing.md)（派发前读）。
+映射文件 **`/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml`**（绝对路径）：消费 `apply`（两引擎适用——fresh 才支持模型选择）、`vision`、`engine`、`parallelism`；`verify` 由 spec-done 复用。优先级 `--model` > 映射文件 > 继承会话模型。**路由快照（防压缩丢失）**：开工写入 `/tmp/spec-flow/<change>/routing.md`；派发显式传 `provider`/`model` 并记 `route`；子代理自证不符即停手（`ROUTE-MISMATCH`）。**三档回退**（fallback→继承会话模型→报告暂停）与**读图改道 vision** 见 [routing.md](refs/routing.md)（阶段首读、异常再读）。
 
 ## 六、全部任务完成后
 
-最后批次经用户审核确认提交 → **停留，归档链与收尾由 skill `spec-done` 承载**（编排层自动委托；或用户 `/spec-done <变更名>`）。本 skill 不归档、不推送、不清理分支。**沉淀回流清单**（执行期改动的工作流仓文件，逐条列明已提交去向/未提交待决）在最后批次组收尾时**工件化**——以 R<n> 条目或独立小节追加到 `tasks.md` 附录、随最后批次提交入库；spec-done 六要素汇报**从工件读出**（其会话可能没有执行期上下文，不以会话记忆为源）。
+最后批次经用户审核确认提交 → **停留，归档链与收尾由 skill `spec-done` 承载**（编排层自动委托；或用户 `/spec-done <变更名>`）。本 skill 不归档、不推送、不清理分支。**沉淀回流清单**（执行期改动的工作流仓文件，逐条列明已提交去向/未提交待决）在最后批次组收尾时**工件化**——以 R<n> 条目或独立小节追加到 `tasks.md` 附录、随最后批次提交；spec-done 六要素汇报**从工件读出**（其会话可能无执行期上下文）。
 
 ## 七、边界与失败（红线）
 
-**绝不做**：不在用户审核确认前提交实现改动（用户明确豁免审核时除外）；不提交未过验证的内容；不把待决项静默变成假设；不把 `/tmp` 规划材料当进度依据（**登记簿与 `routing.md` 路由快照是明确的恢复凭据，不在此列**）；**不以会话记忆代替路由快照——派发省略 `provider`/`model` 即静默继承父会话模型，属违规**；不重跑已完成任务；不动 CI、密钥、生产配置（真实密钥只经参数传入进程）；多仓分立提交不跨仓混提；不 force push。**auto 硬停四条件**（不可逆/安全敏感/工作区外副作用/计划彻底失效）与任务失败重试一次纪律见 [execution.md](refs/execution.md)；其余异常处置见 [failure-modes.md](refs/failure-modes.md)，**遇异常先读它**。
+**绝不做**：不在用户审核确认前提交实现改动（用户豁免时除外）；不提交未过验证的内容；不静默假设待决项；不把 `/tmp` 规划材料当进度依据（登记簿与快照是恢复凭据，不在此列）；**不以会话记忆代替快照——派发省略 `provider`/`model` 即静默继承，属违规**；不重跑已完成任务；不动 CI、密钥、生产配置（真实密钥只经参数传入进程）；多仓分立提交不跨仓混提；不 force push。**auto 硬停四条件**（不可逆/安全敏感/工作区外副作用/计划彻底失效）与任务失败重试一次纪律见 [execution.md](refs/execution.md)；其余异常处置见 [failure-modes.md](refs/failure-modes.md)，**遇异常先读它**。

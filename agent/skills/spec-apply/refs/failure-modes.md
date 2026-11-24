@@ -14,6 +14,9 @@
 | 需读图而路由不支持（`does not declare image input`） | 改用 `vision` 路由重新派发；能力事实，不重试原路由 |
 | 旧会话报 `child model selection is disabled` | 配置只对新会话生效：新建会话重试；不判定工具损坏 |
 | 压缩后派发漏路由 / 子代理报 `ROUTE-MISMATCH` | 停派；按 `/tmp/spec-flow/<change>/routing.md` 重建/核对路由后显式重派；已停手任务重派，不重跑已合格任务（routing.md） |
+| 自检脚本缺失 / exit 2 / `VERDICT unchecked`（含 `parse=partial`） | 执行 SKILL.md 第二节对应人工检查项（四件套、当前组、材料、执行环境、快照、登记簿、writer），并在留痕注明「**脚本未校验**」；`parse=partial` 必须回读 `tasks.md` 再派发，**不据此派发**、不阻断在途变更。脚本路径见 `tools/spec-check/README.md` |
+| `preflight-apply` 报 `mismatch` / `!ROUTE` | 快照或映射路由不在白名单：按 [routing.md](routing.md) 三档回退，或先改映射/白名单再 `--write-snapshot` 重写并 `route-check --snapshot` 校验；**不以错快照派发** |
+| `registry=legacy`（v3 登记簿） | 按 v3 人工读取登记簿，**不推断 active/stalled**；不阻断在途变更；新条目按 v4 格式（带 `route`）追加 |
 | `routing.md` 缺失或与阶段不符 | 按映射文件 + 登记簿笔记覆盖重建并写回，**重建前不派发**；旧路径子代理走 `ROUTE-LEGACY` 不阻断（routing.md） |
 | `ROUTE-MISSING` / 回执无自证行 | 键缺失 → 停手，补快照键后重派；无自证行 → 记 `ACK-MISSING`，后续要求自证；不因此重跑已合格任务 |
 | 系统提示无模型声明 | 跳过自证，回执注明；照常按验证句核对 |

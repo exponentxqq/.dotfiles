@@ -15,6 +15,10 @@
 | 显式模型路由不在**白名单**（报 `is not allowed for this Session`） | 按第八节**三档回退**：先 `fallback` 重派一次 → 再无则回退继承会话模型 → 仍失败报告并暂停（**不反复重试**）；白名单是 DSH 会话级授权而非本工作流自设（见 dsh/README.md） |
 | 子代理需读图而阶段路由不支持图片（报 `does not declare image input`） | 改用 `vision` 路由重新派发（第八节）；该错误是能力事实，**不重试原路由** |
 | 旧会话报 `child model selection is disabled for this tool instance` | 该会话在**组合期**未读到开关与白名单（配置改动只对新会话生效）：**新建会话**重试，必要时重启 dsh 兜底；**不要判定工具损坏** |
+| 自检脚本缺失 / exit 2 / `VERDICT unchecked` | 执行 SKILL.md 第二节对应的人工检查项（OpenSpec 根、git 事实、能力加载、路由人工比对），并在阶段摘要注明「**脚本未校验**」；**不把跳过当通过**，不阻断在途规划。脚本路径见 `tools/spec-check/README.md` |
+| `route-check` 报 `mismatch` 或 `!ROUTE`/`!AUTH` | 有路由不在 profile 白名单或会话授权面：按第八节**三档回退**处置，或先改映射文件/白名单再重跑（白名单属宿主操作）；**不静默按原路由派发** |
+| `route-check` 输出 `ok-static` + `!AUTH unchecked` | 本轮未核对会话授权面（工具不可用或显式 `--no-authorized`）：留痕「授权面未核对」，派发失败时按三档回退；**不得把 `ok-static` 当 `ok`** |
+| `route-check` 报 `parse-error`（YAML 形状漂移） | 映射文件或 profile 白名单出现解析器不认识的形状：按 [routing.md](routing.md) 人工比对后继续，并提示需更新解析器或文档；**不静默跳过** |
 | 用户中断（说停、切换话题、新指令） | 立即停在安全检查点；未落盘材料与未提交工件保持原状并汇报位置（`/tmp/spec-flow/<change>/` 有哪些、四件套到哪一步），不擅自 stash / revert / 补提交；重进按入口「压缩后恢复速查」重建——**按现存文件名辨编排与阶段**（`explore.md`/`decisions.md`=串行，`line-*.md`=并行），落档后 `code-design.md`/`diff-matrix.md`/`decisions.md` 从变更目录取（落档副本为权威） |
 | 需要宿主操作（重启容器兜底、skctl、推送） | 给出确切命令交给用户执行，**本 skill 不代劳** |
 | 上行发送失败（`send_message` 报错 / 父名不可解析 `AGENT_NAME_NOT_FOUND`） | **不重试、不阻塞**：事件降级为回执上浮——改写进产物「待决问题」节与回执 TOP 并注明降级原因，主会话照常代问，不另开通道 |

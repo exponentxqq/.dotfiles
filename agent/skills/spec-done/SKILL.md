@@ -9,7 +9,7 @@ description: spec 驱动工作流的终末半程——验证归档（项目验�
 
 ## 一、总览
 
-终末半程 = 变更的最后一段：**验证归档链**（任务全完成后：项目验证门 → verify-change → archive → 归档提交 → 六要素汇报 → 停留）与**收尾闭环**（隔离八步 / 非隔离轻量）——**隔离闭环八步**（rebase→全量复验→推送→合并确认→删 worktree（含入库配置还原+独立库去留询问）→清分支→残留清理）或**非隔离轻量收尾**（推送+遗留待办复核+残留清理），两路径终点统一按**四'** 清残留。上游：spec-apply（执行半程，全部任务完成且批次提交后，由编排层 spec-workflow 自动委托本 skill 收口归档链；亦可 /spec-done 独立发起）。**worktree 前半程（决策/创建/装配/执行期/恢复核对）与执行环境块 schema 以 spec-workflow 的 `refs/worktree.md` 为唯一权威源，本 skill 只引用不复制**；复验子代理模型路由复用 `/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml` 的 `verify` 键（三档回退细则权威源 = spec-apply 的 refs/routing.md）；**必须显式传 `provider`/`model`**——优先取 `/tmp/spec-flow/<change>/routing.md` 的 `verify` 行（缺失则按映射文件解析并写回），提示含 `路由键：verify` 与快照路径，子代理按系统提示模型名自证并以回执首行 `ROUTE-ACK`/`ROUTE-MISMATCH` 上报，失配停手，不得以失配结果归档。
+终末半程 = 变更最后一段：**验证归档链**（项目验证门 → verify-change → archive → 归档提交 → 六要素汇报 → 停留）与**收尾闭环**（隔离八步/非隔离轻量，两路径终点统一按**四'** 清残留）——隔离八步 = rebase→全量复验→推送→合并确认→删 worktree（含配置还原+独立库去留）→清分支→残留清理。上游 spec-apply（全部任务完成且批次提交后由 spec-workflow 自动委托；亦可 /spec-done 独立发起）。**worktree 前半程与执行环境块 schema 以 spec-workflow `refs/worktree.md` 为唯一权威源，本 skill 只引用不复制**；复验子代理复用映射文件 `verify` 键（三档回退见 spec-apply refs/routing.md），**必须显式传 `provider`/`model`**——优先取 `/tmp/spec-flow/<change>/routing.md` 的 `verify` 行（缺失则按映射解析并写回），提示含 `路由键：verify` 与快照路径，子代理自证并以回执首行 `ROUTE-ACK`/`ROUTE-MISMATCH` 上报，失配停手，不得以失配结果归档。
 
 承诺：**不可逆动作（删 worktree/清分支）前必以 git 事实复核并等用户确认**、**阶段边界必汇报**、**不假设未给出的选项**。
 
@@ -17,11 +17,11 @@ description: spec 驱动工作流的终末半程——验证归档（项目验�
 
 ## 二、前置检查
 
-①**判归档状态**：变更已归档（active 列表无该名 + `openspec/changes/archive/` 下 `*-<变更名>/` 存在，glob 定位）→ 直接进三方重建；未归档且 tasks 全勾 → **先完成②读执行环境块**再走归档链（第二节'，验证目录按②判定）；未归档且任务未全完成 → 拒绝入口，提示先经 spec-apply 完成执行，不代跑。②**读执行环境块**：归档 `design.md` 决策记录——有块（隔离）走第四节、无块按非隔离（第五节）并如实告知。③**git 事实**：各触达仓 `git worktree list`、`git fetch origin` 后分支与合并状态。④**推送能力探测**：fetch 成功或 `ssh -T <host>` 认证通过 = 可代推；失败 → 本轮 push 步给宿主命令并等回告，不绕行换协议硬闯。
+①**脚本自检（首选）**：项目根跑 `node /home/xuqinqin/develop/dotfiles/tools/spec-check/bin/preflight-done.mjs --change <变更名>`（需远端合并事实加 `--probe`，**默认不联网**），读 `VERDICT` 与 `!` 行：`archived` → 进三方重建；`ready-archive` → 走第二节'；`tasks-incomplete` → 拒绝入口、先经 spec-apply 完成；`change-missing`/`change-ambiguous` → 停下问用户；`blocked`（无 git 仓）先修复；**exit 2/`unchecked` → 人工兜底（按 ②–④ 核对并注明「脚本未校验」）**。②**执行环境块**（`isolation=` 初值）：`design.md` 有块（隔离）走第四节、无块按非隔离（第五节）并告知。③**git 事实**：脚本给 `worktree`/`branch`/`dirty` 与 `--probe` 的 `merged` 初值；不可安全推断时以各触达仓 `git worktree list`、`git fetch origin` 后分支与合并状态为准。④**推送能力探测**：fetch 成功或 `ssh -T <host>` 通过 = 可代推；失败则本轮 push 给宿主命令并等回告，不硬闯。
 
 ## 二'、验证门与归档(未归档且任务全完成时先走)
 
-1. **项目验证门**：先读项目声明的验证方式（AGENTS.md/CLAUDE.md → README、scripts、CI），**干净窗口**执行（两步法：无并发构建、真实 executed 无 SKIPPED/FROM-CACHE；**执行目录按②执行环境块判定**——隔离 = worktree 路径、非隔离 = 主工作区）；可派 fresh 子代理 `verify-<n>`（按 `/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml` 的 `verify` 路由；**显式传 `provider`/`model`**，取值优先快照 `verify` 行，缺失则解析映射文件并写回；提示含 `路由键：verify` 与快照路径，自证失配停手报告）；**真实密钥只经参数传入进程**。不通过 → **不归档**：报告证据，问用户修复（回 spec-apply 派修复）或显式批准跳过并记已知缺口。
+1. **项目验证门**：先读项目声明的验证方式（AGENTS.md/CLAUDE.md → README、scripts、CI），**干净窗口**执行（两步法：无并发构建、真实 executed 无 SKIPPED/FROM-CACHE；**执行目录按②执行环境块判定**——隔离 = worktree 路径、非隔离 = 主工作区）；可派 fresh 子代理 `verify-<n>`（`verify` 路由；**显式传 `provider`/`model`**，取值与自证口径同 §一）；**真实密钥只经参数传入进程**。不通过 → **不归档**：报告证据，问用户修复（回 spec-apply 派修复）或显式批准跳过并记已知缺口。
 2. **归档前校验**：加载 `openspec-verify-change`（任务全勾、spec 覆盖映射、design 一致性）；缺漏先修复重校（补勾、补 delta），不绕过校验归档。
 3. **归档**：`tasks.md` 全部勾选 → `openspec-archive-change` 归档并同步主规格；报错贴原文并停，**不手工搬移目录**。**例外分支**：主线 spec 已随代码批次执行期直改且 `openspec validate --all --strict` 绿 → archive 用 `--skip-specs` 只移目录，不二次合并（前置：直改已随批次提交）。
 4. **归档单独提交一次**（`docs(openspec): 归档 <change>`），不与批次改动混提。**归档暂存纪律**（同仓并行会话防误吞）：只 `git add` 源变更目录与 `archive/` 目标两个精确路径，**禁止按 `openspec/changes` 父目录整体 add**；提交前断言暂存区纯 rename、0 内容变更（`git diff --cached --stat` 无 +/− 行），混入内容变更 → soft reset 逐条排查误伤后重提。
@@ -30,13 +30,13 @@ description: spec 驱动工作流的终末半程——验证归档（项目验�
 
 ## 三、三方重建（先于任何动作）
 
-对照三源输出**每仓收尾进度摘要**：①归档 design.md 执行环境块（仓→worktree 路径→分支）②`git worktree list` 实际 ③fetch 后分支事实——origin 主分支是否已含 `feature/<change>` 提交（`git branch -r --contains <该分支最新提交>` 或 merge-base 判定）、`git branch -d` 能否安全放行。每仓归入四态：**未推送 / 已推送未合并 / 已合并未清理 worktree / 已合并未清分支**，从每仓第一个未完成步继续；**闭环按仓独立推进，不设全体屏障**（一仓合并慢不阻塞他仓）。
+先跑 `preflight-done.mjs --change <变更名>` 取脚本事实（`state`/`tasks`/`isolation`/`worktree`/`branch`/`probe`），对照三源输出**每仓收尾进度摘要**：①归档 design.md 执行环境块（仓→worktree→分支）②`git worktree list` ③fetch 后 origin 主分支是否已含 `feature/<change>` 提交（`git branch -r --contains` 或 merge-base）、`git branch -d` 能否放行。每仓归入四态：**未推送/已推送未合并/已合并未清理 worktree/已合并未清分支**，从第一个未完成步继续；**按仓独立推进，不设全体屏障**。
 
 ## 四、隔离闭环八步（每仓独立）
 
 1. **发起**：用户 `/spec-done <变更名>` 或等价指令；先跑第二节+第三节。
 2. **fetch + rebase**：worktree 内 `git fetch origin && git rebase origin/<主分支>`。**冲突 → `git rebase --abort` 回退**，呈证冲突文件清单、双方意图、建议解法，问用户三选一：**授权代解 / 用户自解后继续 / 放弃 rebase** 换策略——不自行解冲突。
-3. **全量复验**：rebase 改写全部提交链 → 该仓**全量测试**（项目声明验证方式优先；干净窗口两步法：无并发、真实 executed 无 SKIPPED/FROM-CACHE）。可派 fresh 子代理 `verify-<n>`（`verify` 路由；显式传 `provider`/`model` + `路由键：verify` + 快照路径，自证失配停手）。失败 → 停下报告，不带病推送。
+3. **全量复验**：rebase 改写全部提交链 → 该仓**全量测试**（项目声明验证方式优先；干净窗口两步法：无并发、真实 executed 无 SKIPPED/FROM-CACHE）。可派 fresh 子代理 `verify-<n>`（`verify` 路由；取值与自证口径同 §一）。失败 → 停下报告，不带病推送。
 4. **push**：探测可行 → `git push -u origin feature/<change>`；被拒（远端主分支又前进）→ fetch+rebase 一次后重试，仍拒报告；探测不可行 → 给宿主命令并等回告。
 5. **用户 codereview + 平台合并**：人工环节，等回告——不催、不代并、不代做合并决策。
 6. **删 worktree（含本地环境处置）**：**硬门槛 = 用户确认已推送+已合并**；动作前以 git 事实复核（fetch 后 origin/<主分支> 含 feature 提交）而非仅凭口述 → **本地环境处置**：入库配置改动按执行环境块清单还原（`git checkout -- <文件>`），独立 database 清单（执行环境块）呈证问用户 **DROP**（给命令或按推送探测口径代跑）还是**保留** → **外部依赖扫描**：grep 本机配置对 worktree 路径的引用（dsh profile `package.json` 的 `link:`、crontab、shell rc 等）——发现引用先切到主检出等价目标并经装载方指纹验证（worktree.md 装载指纹），再删 worktree；悬空 link 会在下次重启时静默炸插件加载 → `git status --porcelain` 确认 worktree 干净 → `git worktree remove <路径>` → `git worktree list` 复核未波及其他 worktree。**脏 → 停下呈证，不 force**。

@@ -3,16 +3,13 @@
 
 ## 附：前置检查展开（自 SKILL.md §二 外移；仅展开 ①④⑤，编号与入口 §二 一一对应）
 
-**②参数** 与 **③工作目录事实** 的正文留在入口 §二，此处不重复（防双源漂移）。
+**②参数** 与 **③工作目录事实** 的正文留在入口 §二，此处不重复（防双源漂移）；**②是对话事实，脚本不覆盖**。
 
-**①OpenSpec 根**：在项目根执行 `openspec list --json`，读返回的 `root` 字段。
-   - `root` 为对象 → 项目已接入，继续。
-   - `"root": null` → **未接入**。此时命令退出码非 0 是「未初始化」的答案，不是 CLI 坏了，不要重试。**绝不副作用创建** `openspec/`；向用户给三选一并等待答复：①`openspec init` 初始化本项目；②指定已注册 store（`openspec store list --json` 取 id，后续命令带 `--store <id>`）；③放弃本流程，按普通对话处理。
-   - 若 `status` 报错以 `Declared in` / `Invalid store declaration in` 开头并指向本项目 `openspec/config.yaml`，说明项目通过 store 接入但该 store 本机无法解析——停下展示该错误的 `message` 与 `fix`，不要当作未初始化。
+**①OpenSpec 根**（脚本第一步）：`preflight-plan.mjs --change <变更名>` 的 `openspec=` 行直接给结论。`VERDICT openspec-uninitialized` 等价 `root=null`——**绝不副作用创建** `openspec/`，向用户给三选一并等答复：①`openspec init`；②指定已注册 store（`openspec store list --json` 取 id，后续命令带 `--store <id>`）；③放弃，按普通对话处理。`store-unresolved` = 项目经 store 接入但本机无法解析——停下展示 `message`/`fix`，不当未初始化。**脚本缺失或 exit 2 → 人工兜底**：`openspec list --json` 读 `root`（对象=已接入；`null`=未接入，非 0 退出是答案不是故障）；报错以 `Declared in` / `Invalid store declaration in` 开头并指向本项目 `openspec/config.yaml` = store 无法解析，展示 `message`/`fix`。
 
-**④能力自检**：确认本 skill 所需的 `openspec-propose` skill 与**阶段 1.5 问答环节所需的 `grill-me` skill** 可加载；不可加载按 [failure-modes.md](failure-modes.md) 处置顺序处理（**先核对聚合层与 skctl 登记 → 会话内执行内置 `/commands-reload` 手动重扫 → 重启容器仅作兜底**）——其中 **`grill-me` 不可加载时降级为普通按轮提问并如实告知用户**（[failure-modes.md](failure-modes.md)）。**串行阶段 1 与并行阶段 1.5 第 4 步审视另需 `openspec-explore` skill**——它属「必须」级依赖：不可加载按同款处置顺序修复，仍失败**报告问用户三选一**（降级裸调研 / 改并行 / 终止），**不静默降级**。阶段 1 并行的两条规划线**不依赖任何外部调研 skill**：方法完全由 SKILL.md 第四节与 [../mode/parallel.md](../mode/parallel.md) 自包含定义（7 字段草案 + 独立性铁律）。
+**④能力自检**：脚本 `capability=` 行给 `openspec-propose`、`openspec-explore`、`grill-me` 可用性。**前两者必须级**（`explore` 用于串行阶段 1 与并行 1.5 第 4 步审视）——缺失 → `VERDICT skills-missing`，按 [failure-modes.md](failure-modes.md) 修复，仍失败**问用户三选一**（裸调研/改并行/终止），**不静默降级**。**`grill-me` 缺失 → 降级为普通按轮提问并告知**（仍守「只问前置已定项、≤5 问/轮、附推荐、事实自查」）。脚本不可用时按同款人工加载核对。
 
-**⑤路由自检**（可选，派发子代理前）：按 [routing.md](routing.md) 核对映射文件路由 ⊆ 白名单（含 `fallback`），并确认本轮若有读图任务则 `vision` 路由可用；自检不过或派发报路由错误时按 [routing.md](routing.md)**三档回退**处置，不猜、不反复重试。
+**⑤路由自检**（阶段开工首跑）：按 [routing.md](routing.md) **混合授权**三步——`route-check --print-providers` → 逐 provider `list_subagent_models` → `--authorized-stdin`；确认读图任务 `vision` 可用。`mismatch` 或派发报路由错误按三档回退处置；`ok-static`（授权面未核对）留痕并依赖派发错误。
 
 ## 附：代码设计环节（阶段 1.7）
 

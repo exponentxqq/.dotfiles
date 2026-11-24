@@ -37,7 +37,7 @@ description: spec 驱动工作流的规划半程——并行双线或串行单�
 | --- | --- |
 | 阶段 1 开始前 | **按编排读其一**：[parallel.md](mode/parallel.md)（并行手册——具名派发、模板、回执核对）或 [serial.md](mode/serial.md)（串行手册——explore 契约、grill-me 收敛） |
 | 并行阶段 1.5 | [convergence.md](refs/convergence.md) —— 七步判据（含探索审视） |
-| 派发子代理前 | [routing.md](refs/routing.md) —— 规划键路由、三档回退、白名单、图片能力、自检 |
+| 阶段开工（首读；异常再读） | [routing.md](refs/routing.md) —— 规划键路由、三档回退、白名单、图片能力 |
 | 阶段 1.7 / 1.75 / 落档 | [planning.md](refs/planning.md) —— 前置检查展开、设计契约、界面演示 gate、落档细节 |
 | 异常、边界、失败 | [failure-modes.md](refs/failure-modes.md) —— 处置表主体（红线见第九节） |
 
@@ -45,7 +45,7 @@ description: spec 驱动工作流的规划半程——并行双线或串行单�
 
 ## 二、前置检查
 
-开工前五项（展开见 [planning.md](refs/planning.md)）：**①OpenSpec 根**（`openspec list --json` 读 `root`；`null` → 未接入：**绝不副作用创建** `openspec/`，问 init / store / 放弃）｜**②参数**（需求原文 / 并行 / 模型覆盖）｜**③工作目录事实**（含 `git status --porcelain`；无关脏改动**不擅自 stash / commit / revert**）｜**④能力自检**（`openspec-propose` 与阶段 1.5 所需 `grill-me`；**串行阶段 1 与并行审视段另需 `openspec-explore`**——缺失按 [failure-modes.md](refs/failure-modes.md) 修复后问用户，**不静默降级**；`grill-me` 缺失时降级为普通按轮提问并如实告知）｜**⑤路由自检**（派发子代理前，按 [routing.md](refs/routing.md) 三档回退）。
+开工前五项（展开见 [planning.md](refs/planning.md)）：**①脚本自检（首选）**——项目根执行 `node /home/xuqinqin/develop/dotfiles/tools/spec-check/bin/preflight-plan.mjs --change <变更名>`（未定变更名省略），读 `VERDICT` 与 `!` 行：`ready` 继续；`openspec-uninitialized` / `change-not-found` / `skills-missing` / `blocked` 按 [failure-modes.md](refs/failure-modes.md) 处置；`store-unresolved` 停下贴 store 错误原文；**exit 2 / `unchecked` → 人工兜底**（按 planning.md 人工口径核对并注明「脚本未校验」）｜**②参数**（需求 / 并行 / 模型）｜**③工作目录事实**（`git=dirty`；无关脏改动**不擅自 stash/commit/revert**）｜**④能力自检**（`capability=` 行；`grill-me` 缺失降级为按轮提问并告知；**必须级**缺失按 failure-modes 修复后问用户，**不静默降级**）｜**⑤路由自检**（阶段开工首跑 `route-check` 三步，见 [routing.md](refs/routing.md)；异常再读）。
 
 ## 三、模式收集
 
@@ -107,9 +107,7 @@ description: spec 驱动工作流的规划半程——并行双线或串行单�
 
 ## 八、模型路由
 
-映射文件 **`/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml`**（**绝对**路径）：规划键 `lineA`/`lineB`/`panel`/`design` → 阶段 1 A/B 线、1.5 复算线、1.7 设计线；能力键 `vision` = **读图覆盖**。**路由恒适用**：并行规划线/复算线/设计线恒为具名 fresh 子代理派发（`subagent(name=…)`）；**fork 不支持模型选择**，故不用 fork；**串行单线无派发，规划键不消费**。执行键（`apply`）、`engine`/`parallelism` 由 spec-apply 消费，`verify` 由 spec-done 复用；`parallelism` 用于第七节分组上限。**优先级：`--model` > 映射文件 > 继承会话模型。** **派发必显式传 `provider`/`model`** 并让子代理按系统提示模型名自证（压缩后重读映射，不凭记忆；细则见 [routing.md](refs/routing.md)）。
-
-红线要点（**展开唯一权威源 = [routing.md](refs/routing.md)——派发前先读它**）：**三档回退**（顺序固定，不反复重试）——①有 `fallback` → 备用**重派一次**；②无或备用也失败 → **回退继承会话模型**一次；③仍失败 → 报告并暂停。**读图**——按**映射文件该键当前路由**核对图片输入能力（判定方法见 routing.md，本 skill 不记忆任何具体模型的能力快照）；路由不支持图片时报 `does not declare image input` 是**能力事实不是故障** → 改走 `vision`。
+映射文件 **`/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml`**（**绝对**路径）：规划键 `lineA`/`lineB`/`panel`/`design` → 阶段 1 A/B 线、1.5 复算线、1.7 设计线；能力键 `vision` = **读图覆盖**。规划三线恒为具名 fresh 子代理（`subagent` 具名），**fork 不支持模型选择**故不用；串行单线无派发、不消费。执行键 `apply`、`engine`/`parallelism` 由 spec-apply 消费，`verify` 由 spec-done 复用；`parallelism` 用于第七节分组上限。**优先级：`--model` > 映射文件 > 继承会话模型；派发必显式传 `provider`/`model`** 并让子代理自证。**三档回退**顺序固定、不反复重试：①有 `fallback` → 备用**重派一次**；②无或备用也失败 → **继承会话模型**一次；③仍失败 → 报告并暂停。**读图**按映射文件该键当前路由核对；报 `does not declare image input` 是**能力事实不是故障** → 改走 `vision`。细则见 [routing.md](refs/routing.md)（阶段开工首读、异常再读）。
 
 ## 九、边界与失败
 

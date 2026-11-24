@@ -16,7 +16,7 @@
 
 **team 引擎（可选，Team 模式）**：
 
-- **前置检查（缺一不可）**：①`--engine team` 或映射文件 `engine` 显式启用；②**根会话菜单已开启 Team 模式**（模型不能自开）——工具面自检 = 当前会话可见 `team_task_*` 任务板工具。任一不满足 → **不启用 team**，回退 subagent 完成该任务，并把「未开启/不可用 + 退因 + 实际引擎」写入留痕；该不该升级见 [coordination.md](coordination.md) §9（单条判据，只提示不自动切——并发量不构成理由，两引擎同受在线上限）。
+- **前置检查（缺一不可）**：①`--engine team` 或映射文件 `engine` 显式启用；②**根会话菜单已开启 Team 模式**（模型不能自开）——工具面自检 = 当前会话可见 `team_task_*` 任务板工具（**此工具面自检不由自检脚本覆盖，仍由主会话按本条核对**）。任一不满足 → **不启用 team**，回退 subagent 完成该任务，并把「未开启/不可用 + 退因 + 实际引擎」写入留痕；该不该升级见 [coordination.md](coordination.md) §9（单条判据，只提示不自动切——并发量不构成理由，两引擎同受在线上限）。
 - 主会话作为 Lead：`team_task_create(subject, description, blocked_by[], write_scopes[])` 把组内每个任务发布到**共享任务板**（表挂 subagent 树的根 Session）——卡片含任务原文、**验证句原文**、写范围、产出要求、**路由键与路由快照路径 + 自证句**，以及**与 subagent 引擎同款的栈对应 writer skill 加载指令**（从落档 design.md 决策记录点名 skill 名）。
 - `blocked_by` 填组内依赖任务 id（就绪性由任务板判定）；`write_scopes` 填仓内相对路径前缀（写范围重叠由任务板告警）——两者与登记簿 `scope` 同源，不另造口径。
 - **具名 implementer**：以同名 `subagent(name="apply-<组>-<任务>", …, provider=<快照 provider>, model=<快照 model>)` 派发（立即返回名），成员数与任务数同阶，不再另建成员；成员按卡片路由键读快照自证，失配停手上行。

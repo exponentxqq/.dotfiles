@@ -132,17 +132,43 @@ openspec archive <change>           # 评审通过后归档
 | `agent/skills/spec-plan/SKILL.md` | 规划半程本体（执行手册），skill 名 `spec-plan`；阶段 1→1.5→1.7→2，落档提交即收尾 |
 | `agent/skills/spec-plan/refs/planning.md` | 双线派发模板与回执核对、前置检查展开、代码设计环节（栈识别与 writer skill 接线、深度契约、三档分降）、落档细节（四件套、批次契约、**组=执行审核批次**）——阶段 1/1.7 派发前与落档时读取 |
 | `agent/skills/spec-plan/refs/convergence.md` | 阶段 1.5 六步判据与 `grill-me` 设计树/前沿分轮方法——**阶段 1.5 读取** |
-| `agent/skills/spec-plan/refs/routing.md` | 规划键（lineA/lineB/panel/design/vision）路由、图片能力、白名单、三档回退、自检脚本——**派发子代理前读取** |
+| `agent/skills/spec-plan/refs/routing.md` | 规划键（lineA/lineB/panel/design/vision）路由、图片能力、白名单、三档回退、路由自检（`route-check`）——**阶段开工首读；异常再读** |
 | `agent/skills/spec-plan/refs/failure-modes.md` | 规划侧失败处置（grill-me 降级、规划线/设计线失败、栈识别三选一、writer 加载失败）——**异常时读取** |
 | `agent/skills/spec-workflow/SKILL.md` | 全流程编排与衔接半程本体，skill 名 `spec-workflow`；执行/终末为委托指针 |
 | `agent/skills/spec-workflow/refs/failure-modes.md` | 衔接与编排侧失败处置——**异常时读取** |
 | `agent/skills/spec-apply/SKILL.md` | 执行半程本体（执行手册），skill 名 `spec-apply`；阶段 3 批次执行：双引擎/三模式/核对与审核-提交分离 |
 | `agent/skills/spec-apply/refs/execution.md` | 执行引擎编排与三模式、**审核-提交分离**、干净窗口验收两步法、执行期留痕与工件维护、分仓提交、凭据纪律、提示模板（**含 writer skill 加载指令**）、回执格式、team 任务板——**首次派发前读取** |
-| `agent/skills/spec-apply/refs/routing.md` | 执行键（apply/verify/vision）路由、白名单、三档回退、自检脚本——**派发子代理前读取** |
+| `agent/skills/spec-apply/refs/routing.md` | 执行键（apply/verify/vision）路由、白名单、三档回退、路由快照与自检（`route-check`）——**阶段开工首读；异常再读** |
 | `agent/skills/spec-apply/refs/failure-modes.md` | 执行侧失败处置（Team 模式未开启回退、具名派发失败/卡死、凭据缺失明确失败）——**异常时读取** |
 | `dsh/commands/spec-flow.md` / `dsh/commands/spec-plan.md` | 两个命令薄壳，加载对应 skill 并把 `$ARGUMENTS` 代入正文 |
 | `dsh/commands/spec-apply.md` | 执行半程命令薄壳，加载对应 skill 并把 `$ARGUMENTS` 代入正文 |
 | `dsh/spec-workflow.yaml` | 阶段模型路由与引擎偏好（四段共用单一文件，见下） |
+| `tools/spec-check/` | 分步自检脚本（`preflight-*` / `route-check` / `recover`），只读零依赖——见下节「自检脚本（分步）」 |
+
+### 自检脚本（分步）
+
+`tools/spec-check/` 提供六个**按步骤分开**的只读、零依赖入口（Node ≥ 20；按仓库绝对路径调用，无需安装、无构建步骤）：
+
+| 入口 | 消费方 | 覆盖 |
+| --- | --- | --- |
+| `bin/preflight-plan.mjs` | spec-plan §二 | OpenSpec 根、变更存在性、git 脏文件、`openspec-propose`/`openspec-explore`/`grill-me` 能力 |
+| `bin/preflight-flow.mjs` | spec-workflow §二 | 同上 + `spec-plan`/`spec-apply`/`spec-done`/`openspec-verify-change`/`openspec-archive-change` |
+| `bin/route-check.mjs` | 四段共用 | 映射（含 fallback、`--model`、`--snapshot`）⊆ 会话授权面与 profile `allowedModels`；`--image-key` 读图能力 |
+| `bin/preflight-apply.mjs` | spec-apply §二 | 四件套、两材料、当前组与任务、执行环境、路由快照、登记簿、writer 记录 |
+| `bin/preflight-done.mjs` | spec-done §二 | 归档状态（`list --all` + archive 目录）、任务勾选、worktree/分支/脏文件、`--probe` 合并状态 |
+| `bin/recover.mjs` | spec-workflow §五恢复 | `SEGMENT`、当前组、登记簿、快照、两材料、worktree、git 事实 |
+
+**报告契约**：行式 `key=value` + `!` 问题行 + 末行 `VERDICT`；退出码 `0` 通过 / `1` 确定问题 / `2` 无法评估——`unchecked`、`parse-error` 永不视为通过，`parse=partial` 必须回读 `tasks.md`。报告有界：`preflight-*` ≤ 25 行、`route-check` ≤ 20 行、`recover` ≤ 35 行且 ≤ 6KB，不打印文件全文。
+
+**路由授权（混合）**：阶段开工先 `route-check --print-providers` → 逐 provider 调 `list_subagent_models` → 把 `provider=<id> model=<id>` 行经 heredoc 传 `--authorized-stdin`（映射与 `--model` 覆盖 ⊆ 会话授权面且 ⊆ `allowedModels`）；工具不可用时显式 `--no-authorized`，输出 `ok-static` + `!AUTH unchecked`，技能须留痕并依赖派发错误 + 三档回退。每批次只跑 `route-check --snapshot /tmp/spec-flow/<change>/routing.md`。
+
+**快照写入**：默认只读；仅 `preflight-apply --write-snapshot`（或 `recover --write-snapshot`，仅执行段）由映射 + `--model` 覆盖派生，原子写入 `/tmp/spec-flow/<change>/routing.md`，拒绝该前缀之外的路径，重写保留 `history`；写后必须 `route-check --snapshot` 校验。
+
+**恢复摘要**：`recover --change <change>` 输出判段与当前组（组标题 + 本组未勾选任务原文，12 行 / 200 字符上限），替代全文读 `tasks.md` 与 `progress.md`；`registry=legacy` 明示且不推断 active，`parse=partial` 强制回读 `tasks.md`。脚本缺失或 exit 2 时，技能执行原人工检查项并在留痕注明「脚本未校验」，不阻断在途变更。
+
+**热路径读法（阶段首读 + 异常再读）**：两份 `refs/routing.md` 只在**阶段开工**读一次并立即由 `route-check` 自检接管；逐批次派发**不再重读**，仅在失配、三档回退、`/compact` 或新会话、快照缺失等异常时回读。热路径因此只剩：开工一次自检、每批次一次 `route-check --snapshot` + 一次派发；恢复走 `recover`，不全文读 `tasks.md`/`progress.md`。
+
+测试：`node --test tools/spec-check/test`（单测 + `/tmp` 独立项目集成演练；仓库工件零写入）。契约与示例见 `tools/spec-check/README.md`。
 
 ### 入口与委托
 
@@ -204,7 +230,7 @@ openspec archive <change>           # 评审通过后归档
 
 **压缩后的路由持久性（执行/验证，实测沉淀）**：`/compact` 后若下一轮由子代理消息或用户「继续」触发，skill 不会重载、compact 摘要又可能把派发示形压成**无路由的简写**——而 `subagent` 省略 `provider`/`model` 时会**静默继承主会话模型**（白名单只校验显式路由，不拦继承）。工作流因此把路由持久化：
 
-- **路由快照**：spec-apply 开工把已解析路由写入 `/tmp/spec-flow/<change>/routing.md`（`apply`/`apply_fallback`/`vision`/`verify`/`engine`/`parallelism` + 来源）；映射文件仍是唯一权威，快照只是本次运行的已解析副本，**不是第二真源**。
+- **路由快照**：spec-apply 开工用 `preflight-apply --write-snapshot` 把已解析路由写入 `/tmp/spec-flow/<change>/routing.md`（`apply`/`apply_fallback`/`vision`/`verify`/`engine`/`parallelism` + 来源）；映射文件仍是唯一权威，快照只是本次运行的已解析副本，**不是第二真源**。
 - **派发必填**：每次派发显式传 `provider`/`model`，提示含路由键与快照路径；仅映射为空/回退②才按 `inherit` 派发并在登记行留痕。
 - **子代理自证**：子代理开工读快照本键、比对系统提示 `powered by <model> model`；失配即停手（`ROUTE-MISMATCH`）而不是错模型跑完；v3/无快照走 `ROUTE-LEGACY` 放行（不阻断在途变更）。
 - **漂移留痕**：登记簿 v4 逐行记 `route=`；已漂移但验证合格的任务不重跑，`reason=ROUTE-DRIFT actual=…` 留痕并在呈证报告。
@@ -214,7 +240,7 @@ openspec archive <change>           # 评审通过后归档
 >
 > **出处（这是 DSH 的会话级授权，不是本工作流自设的约束）**：机制在 `@deepseek-ai/dsh-tool-subagent` 的 Host 设置 `subagent-model-selection-settings`——会话创建时把 `allowedModels` 写成 `subagent/model-selection-policy` 投影事件，派发时 `assertAllowedModelSelection` 逐一比对精确路由。只有两态：名单启用 = 只允许精确列表；名单关闭或未挂载 = **只允许父会话当前 provider/model**（无 allow-all 形态，核查至上游 0.2.3-alpha.2 仍如此）。因此删掉名单不会解除限制、只会退化成仅父路由——保留名单并手工维护是当前唯一合理形态；把新模型加进 profile 路由后要被子代理显式选中，仍需同步加进 `allowedModels`（会话创建时读取，新会话生效）。
 >
-> **生效时机**：开关与白名单在**会话创建时**读取——改完配置**新建会话**即生效（实测无需重启 dsh）；**既有会话不会中途获得该能力**（旧会话里派发报 `child model selection is disabled for this tool instance`，换新会话即可）。映射路由 ⊆ 白名单的自检命令见两 skill 各自的 `refs/routing.md`。
+> **生效时机**：开关与白名单在**会话创建时**读取——改完配置**新建会话**即生效（实测无需重启 dsh）；**既有会话不会中途获得该能力**（旧会话里派发报 `child model selection is disabled for this tool instance`，换新会话即可）。映射路由 ⊆ 白名单与授权面的自检命令：`node tools/spec-check/bin/route-check.mjs`（见上节「自检脚本（分步）」）。
 
 ### 宿主操作（新增命令 / skill 后各一次）
 

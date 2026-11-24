@@ -1,0 +1,14 @@
+{
+  "name": "@xuqinqin/spec-check",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "spec-* 工作流分步自检脚本：只读、零依赖、行式报告",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test"
+  },
+  "license": "UNLICENSED"
+}
