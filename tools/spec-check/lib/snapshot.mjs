@@ -142,8 +142,8 @@ export function writeSnapshot(file, { change, stage = 'apply', routes, engine, p
     `- verify=${routes.verify ?? 'inherit'}`,
     `- engine=${engine ?? 'subagent'} parallelism=${parallelism ?? 3}`,
     ...history.map((entry) => `- history=${entry}`),
-    '- 派发必传 provider/model（省略=静默继承父会话）；子代理读本文件自证；改路由先改本文件并记 history',
-    '- 自证契约：开工读本键，与系统提示「powered by <模型> model」比对；不符 → 停手 + 上行 + 回执首行 ROUTE-MISMATCH；快照缺失 → ROUTE-LEGACY；键缺失 → ROUTE-MISSING',
+    '- 派发参数只从 dispatch.mjs 输出复制（provider/model 成对；省略=静默继承父会话，禁止）；改路由先改本文件并记 history',
+    '- 自证契约：子代理开工读本键，与系统提示「powered by <模型> model」比对；一致 → 回执首行 ROUTE-ACK model=<实际模型>（lead 不预填）；不符 → 停手 + 上行 + ROUTE-MISMATCH；快照缺失 → ROUTE-LEGACY；键缺失 → ROUTE-MISSING',
   ];
   fs.mkdirSync(path.dirname(resolved), { recursive: true });
   const tmp = `${resolved}.tmp-${process.pid}-${Date.now()}`;

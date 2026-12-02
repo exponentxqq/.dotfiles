@@ -43,7 +43,7 @@
 1. **先读快照**：读 `/tmp/spec-flow/<change>/routing.md` 取本批路由键值（缺失先按 refs/routing.md 重建，重建前不派发）。
 2. **先登记全批再并发**：按 §2 逐任务一行，`agent=pending`、`route=<快照值>`；`scope` 从触达面抄，目录以 `/` 结尾。
 3. 派发返回 `started subagent <name>` 后按命名规约核对回填 `agent=<name>`；回执通过 → `state=done`（`at`/`src=receipt`）；未到按 §8。
-4. 注入段（§4 全文连标记）粘进每个 fresh 子代理提示；team 不注入。
+4. 注入段（§4 全文连标记）粘进每个 fresh 子代理提示；team 不注入。派发参数按 `dispatch --change <change> --key apply` 的输出 `args=` 原样传（缺参=静默继承父会话）；提示**不写期望模型**。
 
 ## §4 协调协议注入段模板
 
@@ -52,7 +52,7 @@
 ```
 <!-- coord-inject:start -->
 【协调协议·本任务强制】
-0. 路由自证（开工第一动作）：读 /tmp/spec-flow/<change>/routing.md 的本任务键（默认 apply；读图任务 vision）得 R；与系统提示「powered by <模型> model」比对：一致或 R=inherit → 开工，回执首行 ROUTE-ACK model=<实际>；不一致 → 停手（不写文件、不 git），send_message(agent="lead") 报 [上行][<change>][T<n.m>][异] 路由漂移 expected=<R> actual=<模型> / 阻塞：是，回执首行 ROUTE-MISMATCH；routing.md 缺失 → 开工并回执首行 ROUTE-LEGACY；键缺失 → 停手，回执首行 ROUTE-MISSING。
+0. 路由自证（开工第一动作）：读 /tmp/spec-flow/<change>/routing.md 的本任务键（默认 apply；读图任务 vision）得 R；与系统提示「powered by <模型> model」比对：一致或 R=inherit → 开工，回执首行 ROUTE-ACK model=<你系统提示里读到的实际模型>（**不要**抄提示或摘要里的期望模型名）；不一致 → 停手（不写文件、不 git），send_message(agent="lead") 报 [上行][<change>][T<n.m>][异] 路由漂移 expected=<R> actual=<模型> / 阻塞：是，回执首行 ROUTE-MISMATCH；routing.md 缺失 → 开工并回执首行 ROUTE-LEGACY；键缺失 → 停手，回执首行 ROUTE-MISSING。
 1. 登记簿（唯一协调源）：/tmp/spec-flow/<change>/progress.md。开工第一动作读全表，记下他人 state=active 的 scope。
 2. 让路：他人 scope 与你的写范围前缀相交 → 交集路径一律不写；整任务无法避让 → 按第 4 条上行为「决」。
 3. 检查点（读你自己条目，共三处）：①动任何文件前 ②每次写文件前 ③跑验证句前。条目 state=void|stalled 或 agent 非你的 name → 停手：不再改动、不 git 操作，回执首行写 VOIDED；收到下行废止通知也以登记簿为准。

@@ -147,26 +147,29 @@ openspec archive <change>           # 评审通过后归档
 
 ### 自检脚本（分步）
 
-`tools/spec-check/` 提供六个**按步骤分开**的只读、零依赖入口（Node ≥ 20；按仓库绝对路径调用，无需安装、无构建步骤）：
+`tools/spec-check/` 提供七个**按步骤分开**的只读、零依赖入口（Node ≥ 20；按仓库绝对路径调用，无需安装、无构建步骤）：
 
 | 入口 | 消费方 | 覆盖 |
 | --- | --- | --- |
 | `bin/preflight-plan.mjs` | spec-plan §二 | OpenSpec 根、变更存在性、git 脏文件、`openspec-propose`/`openspec-explore`/`grill-me` 能力 |
 | `bin/preflight-flow.mjs` | spec-workflow §二 | 同上 + `spec-plan`/`spec-apply`/`spec-done`/`openspec-verify-change`/`openspec-archive-change` |
 | `bin/route-check.mjs` | 四段共用 | 映射（含 fallback、`--model`、`--snapshot`）⊆ 会话授权面与 profile `allowedModels`；`--image-key` 读图能力 |
+| `bin/dispatch.mjs` | spec-apply 派发 | 读快照输出本轮 `provider`/`model`、可复制 `args=` 与提示首行；核对快照与映射是否过期（`source=--model` 除外） |
 | `bin/preflight-apply.mjs` | spec-apply §二 | 四件套、两材料、当前组与任务、执行环境、路由快照、登记簿、writer 记录 |
 | `bin/preflight-done.mjs` | spec-done §二 | 归档状态（`list --all` + archive 目录）、任务勾选、worktree/分支/脏文件、`--probe` 合并状态 |
 | `bin/recover.mjs` | spec-workflow §五恢复 | `SEGMENT`、当前组、登记簿、快照、两材料、worktree、git 事实 |
 
-**报告契约**：行式 `key=value` + `!` 问题行 + 末行 `VERDICT`；退出码 `0` 通过 / `1` 确定问题 / `2` 无法评估——`unchecked`、`parse-error` 永不视为通过，`parse=partial` 必须回读 `tasks.md`。报告有界：`preflight-*` ≤ 25 行、`route-check` ≤ 20 行、`recover` ≤ 35 行且 ≤ 6KB，不打印文件全文。
+**报告契约**：行式 `key=value` + `!` 问题行 + 末行 `VERDICT`；退出码 `0` 通过 / `1` 确定问题 / `2` 无法评估——`unchecked`、`parse-error` 永不视为通过，`parse=partial` 必须回读 `tasks.md`。报告有界：`preflight-*` ≤ 25 行、`route-check` ≤ 20 行、`dispatch` ≤ 12 行、`recover` ≤ 35 行且 ≤ 6KB，不打印文件全文。
 
-**路由授权（混合）**：阶段开工先 `route-check --print-providers` → 逐 provider 调 `list_subagent_models` → 把 `provider=<id> model=<id>` 行经 heredoc 传 `--authorized-stdin`（映射与 `--model` 覆盖 ⊆ 会话授权面且 ⊆ `allowedModels`）；工具不可用时显式 `--no-authorized`，输出 `ok-static` + `!AUTH unchecked`，技能须留痕并依赖派发错误 + 三档回退。每批次只跑 `route-check --snapshot /tmp/spec-flow/<change>/routing.md`。
+**路由授权（混合）**：阶段开工先 `route-check --print-providers` → 逐 provider 调 `list_subagent_models` → 把 `provider=<id> model=<id>` 行经 heredoc 传 `--authorized-stdin`（映射与 `--model` 覆盖 ⊆ 会话授权面且 ⊆ `allowedModels`）；工具不可用时显式 `--no-authorized`，输出 `ok-static` + `!AUTH unchecked`，技能须留痕并依赖派发错误 + 三档回退。授权面阶段开工核对一次；每批次派发前跑 `dispatch --change <change> --key apply`（同一次调用拿到快照路由与可复制参数，替代 `route-check --snapshot`）。
 
-**快照写入**：默认只读；仅 `preflight-apply --write-snapshot`（或 `recover --write-snapshot`，仅执行段）由映射 + `--model` 覆盖派生，原子写入 `/tmp/spec-flow/<change>/routing.md`，拒绝该前缀之外的路径，重写保留 `history`；写后必须 `route-check --snapshot` 校验。
+**快照写入**：默认只读；仅 `preflight-apply --write-snapshot`（或 `recover --write-snapshot`，仅执行段）由映射 + `--model` 覆盖派生，原子写入 `/tmp/spec-flow/<change>/routing.md`，拒绝该前缀之外的路径，重写保留 `history`；写后必须 `dispatch --change <change> --key apply` 校验（`source=--model` 时不做映射过期判定）。
 
 **恢复摘要**：`recover --change <change>` 输出判段与当前组（组标题 + 本组未勾选任务原文，12 行 / 200 字符上限），替代全文读 `tasks.md` 与 `progress.md`；`registry=legacy` 明示且不推断 active，`parse=partial` 强制回读 `tasks.md`。脚本缺失或 exit 2 时，技能执行原人工检查项并在留痕注明「脚本未校验」，不阻断在途变更。
 
-**热路径读法（阶段首读 + 异常再读）**：两份 `refs/routing.md` 只在**阶段开工**读一次并立即由 `route-check` 自检接管；逐批次派发**不再重读**，仅在失配、三档回退、`/compact` 或新会话、快照缺失等异常时回读。热路径因此只剩：开工一次自检、每批次一次 `route-check --snapshot` + 一次派发；恢复走 `recover`，不全文读 `tasks.md`/`progress.md`。
+**热路径读法（阶段首读 + 异常再读）**：两份 `refs/routing.md` 只在**阶段开工**读一次并立即由 `route-check` 自检接管；逐批次派发**不再重读**，仅在失配、三档回退、`/compact` 或新会话、快照缺失等异常时回读。热路径因此只剩：开工一次自检、每批次一次 `dispatch` + 一次派发；恢复走 `recover`，不全文读 `tasks.md`/`progress.md`。**压缩属异常**：压缩后首轮必须重读 `refs/routing.md` 并重跑 `dispatch`，不凭摘要里的路由值派发。
+
+**派发参数（为什么必须有 `dispatch`）**：`subagent` 的 `provider`/`model` 是可选参数——省略时 dsh 用**父会话路由**补全（`dsh-subagent` 的 `resolveChildAgentOptions`），子代理就会跑成主会话模型且不报错。`dispatch` 把快照变成可复制的 `args=`，派发时原样传入；提示只写路由键与快照路径、**不写期望模型**，子代理回执首行自报其系统提示里的实际模型（`ROUTE-ACK model=<实际>`）——主会话在提示里预填模型会让自证失效。
 
 测试：`node --test tools/spec-check/test`（单测 + `/tmp` 独立项目集成演练；仓库工件零写入）。契约与示例见 `tools/spec-check/README.md`。
 

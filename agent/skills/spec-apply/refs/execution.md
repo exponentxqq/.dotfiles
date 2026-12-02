@@ -2,13 +2,13 @@
 
 **subagent 引擎（默认）**：
 
-- **具名派发（fresh）**：每任务一个 fresh 子代理——`subagent(name="apply-<组>-<任务>", description=…, prompt=…, provider=<快照 provider>, model=<快照 model>)`，`name` 按 [coordination.md](coordination.md) §2 命名规约在派发前即可推导。**路由字段必传**（取值见 [routing.md](routing.md)「路由快照」；仅快照值为 `inherit` 时省略并在登记行记 `route=inherit`）。调用**立即返回名**，回执文本 `started subagent <name>` 与 `name` 核对一致才算已派发；不用 fork（继承上下文且不支持模型选择）；派发只走 `name`/`description`/`prompt`（可选 `cwd`）与路由字段，无后台运行参数。
+- **具名派发（fresh）**：每任务一个 fresh 子代理——`subagent(name="apply-<组>-<任务>", description=…, prompt=…, provider=<快照 provider>, model=<快照 model>)`，`name` 按 [coordination.md](coordination.md) §2 命名规约在派发前即可推导。**路由字段必传**（每批先跑 `dispatch --change <change> --key apply`，`args=` 原样传入；仅快照值为 `inherit` 时省略并在登记行记 `route=inherit`；取参规则见 [routing.md](routing.md)「路由快照」）。调用**立即返回名**，回执文本 `started subagent <name>` 与 `name` 核对一致才算已派发；不用 fork（继承上下文且不支持模型选择）；派发只走 `name`/`description`/`prompt`（可选 `cwd`）与路由字段，无后台运行参数。
 - **完成通知自动递送**：子代理结束时父级在线即自动收到通知（含最终回答，除非它结束前刚发过消息）——据此推进，**不轮询** `list_agents`：其 running/inactive「不表示任务完成、成功或失败」，也不落盘，替代不了登记簿。
 - 提示自包含（缺一不可）：**项目根绝对路径**（隔离执行时 = worktree 路径，见 spec-workflow 的 refs/worktree.md（唯一权威源））、**任务原文（含编号）**、**design.md 中该任务所属组的实现要点逐字引用**（不得转述）、验收标准=**验证句原文**、写范围（允许改的文件/目录，须含该任务触达面条目所列文件）、**路由键与路由快照路径**（`路由键：apply`，读图任务 `vision`；快照 `/tmp/spec-flow/<change>/routing.md`）、禁止事项（不 `git add`/`git commit`、不改 `tasks.md` 勾选、不改写范围外文件、不跑破坏性或不可逆命令）、**栈对应 writer skill 加载指令**——**从落档 `design.md` 决策记录读取**栈识别结论后点名 skill 名（豁免时注明依据；**记录无从取得则重识别一次**并更新落档记录——加载失败按待决问题上浮，不静默跳过）。**受控嵌套并入本项**：本 profile `maxDepth: 2` 使孙代理可达 → 只许派**只读孙代理**（检索/分析/复核），不得派可写子代理；孙代理提示同样自包含、写明「**只读：不写文件、不 git**」并转述本任务的硬约束，产出由派发者核对。
 - 组内并发派发、**组间串行**；并行上限以映射文件 `parallelism` 为准（键缺失按 3）。
 - **派发台账（防压缩丢失，v4 登记簿）**：完成通知与回执都只在对话里，压缩会一并丢掉。登记簿 `/tmp/spec-flow/<change>/progress.md` 为**单源**（派发台账+租约+废止令）：写者仅主会话，子代理**只读**；条目含 `T`/`scope`/`agent`/`state`/`at`/`src`/`route`/`reason`，状态机 `active→done|void|stalled`，**先登记全批再并发派发**，更新一律 `Edit` 定点改、**禁止 `Write` 整文件覆盖**。v4 的 `route` 记本次派发实际路由（取值来自 `/tmp/spec-flow/<change>/routing.md` 路由快照，**派发源是快照、不是本行**）；`inherit` 仅映射为空/回退②并记原因。v3 的 `agent` 记 **name**——name 是派发即得、模型面可寻址的唯一稳定身份（Session id 仍是执行身份）；`list_agents` 的 running/inactive 不含完成语义、树枚举随会话存活，**不能替代落盘台账**。schema 全表与派发序见 [coordination.md](coordination.md) §2/§3，恢复协议与 failure-modes 据此核查。
 - **协调注入（仅 subagent 引擎）**：每个 fresh 子代理提示粘该文件 §4 注入段**全文**（连 `coord-inject` 标记）——三处检查点（动手前/每次写文件前/跑验证句前）、上行格式与冲突裁决纪律都在段内，不摘要、不转述。
-- 回执格式要求：**首行自证标记之一**（`ROUTE-ACK model=<模型>` / `ROUTE-MISMATCH expected=<路由> actual=<模型>` / `ROUTE-LEGACY` / `ROUTE-MISSING key=<键>`），正文含改动文件清单、验证命令与输出摘要、偏差与未完成项、**待决问题（TOP 待决项）**。按 [routing.md](routing.md) 给任务子代理应用 `apply` 路由（**两引擎通用**；任务需读图时改用 `vision`）；提示首行写 `路由键：apply`（或 `vision`）与快照路径。**检查点命中废止/停滞时回执首行 `VOIDED`/`STALLED`**。
+- 回执格式要求：**首行自证标记之一**（`ROUTE-ACK model=<子代理系统提示实际模型>`；lead 不得在提示里预填该值 / `ROUTE-MISMATCH expected=<路由> actual=<模型>` / `ROUTE-LEGACY` / `ROUTE-MISSING key=<键>`），正文含改动文件清单、验证命令与输出摘要、偏差与未完成项、**待决问题（TOP 待决项）**。按 [routing.md](routing.md) 给任务子代理应用 `apply` 路由（**两引擎通用**；任务需读图时改用 `vision`）；提示首行写 `路由键：apply`（或 `vision`）与快照路径。**检查点命中废止/停滞时回执首行 `VOIDED`/`STALLED`**。
 - **待决问题中转**（第四节协议）：子代理遇需用户拍板的决策不得自行假设，在产物与回执中上浮 → 主会话**立即代问用户**（≤5 问/轮）→ **同实例续话优先**：`send_message(agent="<name>")` 把「上一轮回执摘要 + 用户答复」回给同一实例续轮（闲置即起轮、运行中在步骤边界收 steer，上下文保留）。这是让 subagent 事实上能与用户交互的机制（子代理自身不能提问，`DELEGATED_CALLER`）。
 - **冷兜底重派**：仅当目标已不可恢复（实例丢失/路由失败）才新派——新名追 `-r2`，提示并入上一轮回执摘要 + 用户答复；**任务失败重试同样派 fresh**（同一提示 + 上次失败输出摘要），不复用实例补跑。
 - **上行直报**：紧急项可 `send_message(agent="lead")`（根名寻址，单发不候复，决/异两类，格式见 [coordination.md](coordination.md) §5）；发送失败即降级为回执上浮，不重试、不阻塞。
@@ -51,6 +51,7 @@
 
 ## 附：执行期留痕与工件维护（组收尾必做）
 
+- **派发参数核对（先于一切 ACK）**：回看本轮工具调用的 `provider`/`model`——任一缺失 → 本轮派发**作废**（不认任何 ACK，登记行记 `ROUTE-DRIFT actual=<继承到的模型>`），从 `dispatch` 重取参数重派；脚本命令见 [routing.md](routing.md)。
 - **路由核对（v4）**：本批回执首行与登记行 `route` 逐任务比对——`ROUTE-ACK` 一致 → 正常；`ROUTE-MISMATCH`/`ROUTE-MISSING` → 该任务未完成，按 [failure-modes.md](failure-modes.md) 重派；回执无自证行 → 记 `ACK-MISSING`；**漂移但任务验证句与 diff 已独立核对通过** → 该行 `reason=ROUTE-DRIFT actual=<模型>` 留痕、不重跑、呈证报告。
 - **勾选核对**：本组任务全部 `- [x]` 才进工件维护与呈证——发现未勾先补跑该任务验证句核对再勾；勾选与工件维护、提交同为组收尾必做。
 - **`code-design.md` 组段终形态化**：每组核对完成后，把该任务组对应的组段更新为**终形态**——含实测事实（框架 API 行为、环境约束）、被否方案与理由、验收数据；后续组与接续恢复以工件为准。**维护目标是变更目录内的落档副本（`openspec/changes/<change>/code-design.md`，spec-plan 落档时复制入库），更新随批次提交入库；`/tmp` 侧原件不再维护**。**前提——落档副本在变更目录**：缺失按 spec-workflow SKILL.md 恢复协议补复制或问用户，**不得以 /tmp 原件替代维护**。

@@ -28,8 +28,8 @@ description: spec 驱动工作流的执行半程——落档后批次执行：�
 ```
 while 存在未勾选任务:
     组 = 编号最小的未完成组
-    读 /tmp/spec-flow/<change>/routing.md 路由快照（缺则先 `preflight-apply --write-snapshot` 重建，重建前不派发）
-    if 引擎 == subagent: 组内每任务派一个 fresh 子代理（同一条消息并发，上限 parallelism；provider/model 必传）
+    每批先跑 `dispatch --change <change> --key apply` 取 `args=`（缺快照先 `preflight-apply --write-snapshot` 重建，重建前不派发；压缩后首轮必须重跑）
+    if 引擎 == subagent: 组内每任务派一个 fresh 子代理（同一条消息并发，上限 parallelism；provider/model 必传，原样复制 args）
     else:                组内任务 team_task_create(subject, description, blocked_by[], write_scopes[]) 发布（卡含路由键+快照+自证句），具名 implementer（subagent(name=…, provider=…, model=…)）经 team_task_update(id, owner, revision) CAS 认领
     主会话逐任务核对（验证句 + 读改动 + git diff + 回执首行 ROUTE-ACK）→ 通过才勾选 tasks.md
     组收尾：路由核对 → 勾选核对（本组任务全 [x]）→ 工件维护（code-design 组段终形态化、R<n> 留痕）→ 按模式停留呈证 → 用户确认后才提交
@@ -37,7 +37,7 @@ while 存在未勾选任务:
 
 **共同纪律**：主会话必须自己按**验证句 + diff** 核对，**核对通过才勾选**；**验收须干净窗口**（无并发构建、验证任务真实 executed 无 SKIPPED——展开见 [execution.md](refs/execution.md)）。
 
-**协调纪律（仅 subagent 引擎）**：派发前核对登记簿全表与路由快照（`/tmp/spec-flow/<change>/routing.md`）——他人 `state=active` 的写范围一律让路；升级判据见 `coordination.md §9`（单条；只提示不自动切）；组内并发派发前先登记全批条目（含 `route=<快照值>`）并回填 `name`；每个 fresh 子代理的提示须粘贴 coordination.md §4 注入段全文。
+**协调纪律（仅 subagent 引擎）**：派发前核对登记簿全表与 `dispatch` 产物（`/tmp/spec-flow/<change>/routing.md`）——他人 `state=active` 的写范围一律让路；升级判据见 `coordination.md §9`（单条；只提示不自动切）；组内并发派发前先登记全批条目（含 `route=<快照值>`）并回填 `name`；每个 fresh 子代理的提示须粘贴 coordination.md §4 注入段全文。
 
 展开内容按消费时机外移 **refs/**：**阶段开工首读 [execution.md](refs/execution.md)（两引擎）**（编排、模式与提交、干净窗口、留痕、模板）；**阶段开工首读 [routing.md](refs/routing.md)，异常再读**（执行键路由、三档回退、白名单、读图、自检与快照）；**仅 subagent 引擎派发前查 [coordination.md](refs/coordination.md)**（登记簿、检查点、上行、注入段）；**异常先读 [failure-modes.md](refs/failure-modes.md)**。
 
@@ -47,7 +47,7 @@ while 存在未勾选任务:
 
 ## 五、模型路由（执行侧）
 
-映射文件 **`/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml`**（绝对路径）：消费 `apply`（两引擎适用——fresh 才支持模型选择）、`vision`、`engine`、`parallelism`；`verify` 由 spec-done 复用。优先级 `--model` > 映射文件 > 继承会话模型。**路由快照（防压缩丢失）**：开工写入 `/tmp/spec-flow/<change>/routing.md`；派发显式传 `provider`/`model` 并记 `route`；子代理自证不符即停手（`ROUTE-MISMATCH`）。**三档回退**（fallback→继承会话模型→报告暂停）与**读图改道 vision** 见 [routing.md](refs/routing.md)（阶段首读、异常再读）。
+映射文件 **`/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml`**（绝对路径）：消费 `apply`（两引擎适用——fresh 才支持模型选择）、`vision`、`engine`、`parallelism`；`verify` 由 spec-done 复用。优先级 `--model` > 映射文件 > 继承会话模型。**路由快照（防压缩丢失）**：开工写入 `/tmp/spec-flow/<change>/routing.md`；每批 `dispatch` 取参、`args=` 原样传 `provider`/`model` 并记 `route`；提示不写期望模型，子代理回执自报实际模型、不符即停手（`ROUTE-MISMATCH`）。**三档回退**（fallback→继承会话模型→报告暂停）与**读图改道 vision** 见 [routing.md](refs/routing.md)（阶段首读、异常再读）。
 
 ## 六、全部任务完成后
 

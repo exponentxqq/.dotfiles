@@ -23,13 +23,14 @@
 - written=<ISO8601+08:00> stage=<apply|done> source=<mapping|--model|fallback①|fallback②>
 - apply=<provider>/<model> | apply_fallback=<provider>/<model> | vision=<provider>/<model>
 - verify=<provider>/<model> | engine=<subagent|team> | parallelism=<n>
-- 派发必传 provider/model；子代理读本文件自证；改路由先改本文件并记 history
+- 派发参数只从 dispatch.mjs 输出复制（provider/model 成对；省略=静默继承父会话，禁止）；改路由先改本文件并记 history
 ```
 
-- **派发必填**：`subagent(..., provider=<provider>, model=<model>)`；提示含 `路由键：apply`（读图 `vision`）与快照路径；快照值 `inherit` 时按继承派发并在登记行留痕（`route=inherit` + reason）。漏传即改写平台默认语义（继承父会话），属违规。
-- **子代理自证**：开工读本文件任务键得 R，与系统提示 `powered by <模型> model` 比对——一致/`inherit` → 回执首行 `ROUTE-ACK`；不符 → 停手 + 上行 + `ROUTE-MISMATCH`；缺快照 → `ROUTE-LEGACY`；缺键 → `ROUTE-MISSING`。注入段见 [coordination.md](coordination.md) §4。
+- **派发必填（唯一取参方式）**：每批先跑 `node $BIN/dispatch.mjs --change <change> --key apply`（`$BIN` 定义见本节末「路由自检」；读图 `vision`），把输出 `args=` **原样**作为 `subagent` 参数（`provider`/`model` 成对；省略=静默继承父会话，禁止手抄/凭记忆）；提示只写 `路由键=apply` 与快照路径，**不写期望模型**；快照值 `inherit` 时按继承派发并在登记行留痕（`route=inherit` + reason）。
+- **主会话核对**：派发后回看本轮工具调用——`provider`/`model` 任一缺失或与本文件不符 → 本轮派发立即作废（不认任何 ACK），从 `dispatch` 重取参数重派，登记行记 `ROUTE-DRIFT`。
+- **子代理自证**：开工读本文件任务键得 R，与系统提示 `powered by <模型> model` 比对——一致/`inherit` → 回执首行 `ROUTE-ACK model=<其系统提示实际模型>`（lead 不得预填期望值）；不符 → 停手 + 上行 + `ROUTE-MISMATCH`；缺快照 → `ROUTE-LEGACY`；缺键 → `ROUTE-MISSING`。注入段见 [coordination.md](coordination.md) §4，**逐字**粘贴。
 - **回退与读图**：三档回退以本文件为记录点——① 把 `apply` 更新为 fallback 并记 source；② `apply=inherit` 记原因；读图改道只走 `vision`，不动 `apply`。
-- **压缩之后**：识别压缩检查点或新轮次 → 先读快照重建路由再派发，不凭会话记忆。
+- **压缩之后**：压缩**属异常**——首轮必须重读本文件并重跑 `dispatch` 再派发；不凭会话记忆或压缩摘要里的路由值。
 
 **图片输入能力**（判定方法，**能力表不维护**——模型迭代即漂移，以映射文件 + 内置数据为准）：取映射文件该键当前路由，查 dsh 内置 pi-ai `…/pi-ai/dist/providers/data/{zai,opencode-go,deepseek}.json` 的 `input` 是否含 `image`；支持则直读，不支持改走 `vision`。报 `does not declare image input` 是**能力事实不是工具故障**：不重试，改走 `vision`。
 
@@ -47,8 +48,8 @@ EOF
 ```
 
 - **阶段开工**：核对映射（`apply`/`apply_fallback`/`vision`/`verify` 与各 fallback）⊆ 会话授权面 ∧ profile `allowedModels`；`VERDICT ok` 才派发。工具不可用 → 显式 `--no-authorized`（只做静态白名单核对）得 `ok-static` + `!AUTH unchecked`：**留痕**并依赖派发错误 + 三档回退；**不得把 `ok-static` 当 `ok`**。
-- **每批次**：只跑 `node $BIN/route-check.mjs --snapshot /tmp/spec-flow/<change>/routing.md`（快照 ⊆ 白名单，不重取授权面）；`mismatch`/`unchecked` → 停派，按本文件重建快照。
-- **快照生成/刷新**：`node $BIN/preflight-apply.mjs --change <change> --write-snapshot`（`recover --write-snapshot` 仅执行段）；由映射 + `--model` 派生，原子写、只允许 `/tmp/spec-flow/<change>/routing.md`（越界 exit 2）、重写保留并追加 `history`；写后必须 `route-check --snapshot` 校验。
+- **每批次**：只跑 `node $BIN/dispatch.mjs --change <change> --key apply`（同一行拿到快照路由与可复制参数，不重取授权面）；`ready` 才派发，`mismatch`/`unchecked` → 停派，按本文件重建快照。
+- **快照生成/刷新**：`node $BIN/preflight-apply.mjs --change <change> --write-snapshot`（`recover --write-snapshot` 仅执行段）；由映射 + `--model` 派生，原子写、只允许 `/tmp/spec-flow/<change>/routing.md`（越界 exit 2）、重写保留并追加 `history`；写后必须 `dispatch --change <change> --key apply` 校验（替代 `route-check --snapshot`；`source=--model` 时不做映射过期判定）。
 - **失配**：`mismatch` → 三档回退，或先改映射/白名单再重跑；`--model` 键非法、路由缺 `provider/model` → exit 2，按 SKILL.md「追问契约」更正后重发，不猜。
 
 硬约束：

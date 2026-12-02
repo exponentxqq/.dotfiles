@@ -2,7 +2,7 @@
 
 spec-* 工作流的**分步、只读、零依赖**自检脚本：把 OpenSpec 根、git 事实、能力、路由、工件与恢复事实变成确定性的行式报告，决策与红线仍由 skill 承担。
 
-- 六个入口按步骤分开，**没有** `--stage` 之类的跨步骤开关；`route-check` 与 `recover` 是两个横切入口。
+- 七个入口按步骤分开，**没有** `--stage` 之类的跨步骤开关；`route-check`、`dispatch` 与 `recover` 是横切入口。
 - 只依赖 Node 标准库（Node ≥ 20），不需要 `node_modules` 或构建步骤。
 - 默认只读：不创建 `openspec/`、不写仓库文件；唯一例外是显式 `--write-snapshot`（限定目录）与测试用的 `/tmp` 夹具。
 
@@ -15,6 +15,7 @@ cd <项目根>   # 含 openspec/ 的目标项目；工件仓根或子目录均�
 node $BIN/preflight-plan.mjs  --change <变更名>       # spec-plan 开工
 node $BIN/preflight-flow.mjs  --change <变更名>       # spec-workflow 开工/接续
 node $BIN/route-check.mjs     [--snapshot <快照>]     # 路由授权 + 白名单
+node $BIN/dispatch.mjs        --change <变更名>|--snapshot <快照>  [--key apply]  # 派发参数
 node $BIN/preflight-apply.mjs --change <变更名> [--write-snapshot]   # spec-apply 入口
 node $BIN/preflight-done.mjs  --change <变更名> [--probe]            # spec-done 入口
 node $BIN/recover.mjs         --change <变更名> [--write-snapshot]   # 恢复摘要
@@ -25,7 +26,7 @@ node $BIN/recover.mjs         --change <变更名> [--write-snapshot]   # 恢复
 ## 报告与退出码契约
 
 - 行式报告：固定段名（`== PLAN ==`）、`key=value`、问题行以 `!` 开头、列表超限折叠、末行 `VERDICT <判决>`；不打印文件全文。
-- 行数上限：`preflight-*` ≤ 25 行、`route-check` ≤ 20 行、`recover` ≤ 35 行（`recover` 同时 ≤ 6KB）。
+- 行数上限：`preflight-*` ≤ 25 行、`route-check` ≤ 20 行、`dispatch` ≤ 12 行、`recover` ≤ 35 行（`recover` 同时 ≤ 6KB）。
 - `!` 行 = 未通过/未校验/需留痕的检查项；是否阻断由 `VERDICT` 与退出码决定（例如 `ok-static` 带 `!AUTH unchecked`）。
 - 退出码：
 
@@ -37,7 +38,7 @@ node $BIN/recover.mjs         --change <变更名> [--write-snapshot]   # 恢复
 
 **`unchecked` 与 `parse-error` 永不视为通过**；`parse=partial` 时不得只凭报告派发，必须回读 `tasks.md`。
 
-## 六个入口
+## 七个入口
 
 | 入口 | 覆盖 | 判决（verdict） |
 | --- | --- | --- |
@@ -46,6 +47,7 @@ node $BIN/recover.mjs         --change <变更名> [--write-snapshot]   # 恢复
 | `preflight-apply` | 四件套、两材料、当前组与任务、执行环境块、路由快照、登记簿、writer 记录 | `ready` / `change-missing` / `change-archived` / `not-landed` / `tasks-empty` / `mismatch` / `unchecked` |
 | `preflight-done` | 归档状态（`openspec list --json --all` + archive 目录）、任务勾选、执行环境、每仓 worktree/分支/脏文件、`--probe` 时的远端合并状态 | `archived` / `ready-archive` / `tasks-incomplete` / `change-missing` / `change-ambiguous` / `blocked` / `unchecked` |
 | `route-check` | 映射（含 fallback、`--model`、`--snapshot`）⊆ 会话授权面与 profile `allowedModels`；`--image-key` 读图能力 | `ok` / `ok-static` / `providers` / `mismatch` / `authorized-unparsed` / `unchecked` |
+| `dispatch` | 读快照输出本轮派发的 `provider`/`model`、可复制 `args=`、提示首行；核对快照与映射是否过期（`source=--model` 除外） | `ready` / `mismatch` / `unchecked` |
 | `recover` | `SEGMENT`（plan/apply/done）、tasks 勾选与当前组、登记簿、快照、两材料、worktree、git 事实 | `plan` / `apply` / `done` / `change-missing` / `change-ambiguous` / `unchecked` |
 
 ## 混合路由授权（route-check）
@@ -70,14 +72,30 @@ EOF
 - 上面的值**以映射文件当前内容为准**，本文不举例具体模型（防双源漂移）；`--print-providers` 会给出需要查询的 provider。
 - 授权面输出无法识别 → exit 2 + `authorized-unparsed`，不得回退为静默通过。
 - 工具不可用或本轮不查授权面 → 显式 `--no-authorized`（或不传 `--authorized-stdin`）：仅静态核对，输出 `ok-static` 与 `!AUTH unchecked`；技能必须留痕，并依赖派发错误 + 三档回退。
-- 每个批次只需 `route-check --snapshot /tmp/spec-flow/<change>/routing.md` 复核快照路由；授权面在阶段开工核对一次即可。
+- 授权面在阶段开工核对一次即可；每个批次派发前跑 `dispatch --change <change> --key apply` 复核快照路由并取参（见下节）。
 
 ## 路由快照
 
 - 默认只读：`preflight-apply`/`recover` 只报告快照键值或 `missing`，不创建、不修改任何文件。
 - 显式 `--write-snapshot` 才由**映射 + `--model` 覆盖**派生并写入 `/tmp/spec-flow/<change>/routing.md`；目标必须精确落在该前缀内（`<change>` 与 `--change` 一致），越界 exit 2 且不落文件。
 - 原子写（临时文件 + rename）；重写保留旧 `history`，路由变化时追加一条。
-- 写后必须用 `route-check --snapshot /tmp/spec-flow/<change>/routing.md` 校验，失配以非 0 退出。
+- 写后必须用 `dispatch --change <change> --key apply` 校验（`ready` 才可派发；`source=--model` 表明快照由显式覆盖派生，不做映射过期判定）。
+
+## 派发参数（dispatch）
+
+`subagent` 工具里 `provider`/`model` 是**可选参数**：省略即静默继承父会话路由——这正是「子代理跑成主会话模型」的根因。`dispatch` 把路由快照变成一段可直接复制的参数，堵住手抄与省略：
+
+```bash
+node /home/xuqinqin/develop/dotfiles/tools/spec-check/bin/dispatch.mjs --change <变更名> --key apply
+# route=zcode-plan/glm-5.3-flash src=snapshot
+# args={"provider":"zcode-plan","model":"glm-5.3-flash"}
+# prompt=路由键=apply｜快照=/tmp/spec-flow/<变更名>/routing.md
+# rule=工具调用原样传 args（缺参=静默继承父会话，禁止手抄）；提示只写路由键与快照路径，不写期望模型；子代理回执首行 ROUTE-ACK model=<其系统提示实际模型>
+```
+
+- `args=` 原样作为 `subagent` 调用的参数；**提示里不写期望模型**（写了就等于让子代理回读你给的值，自证失效）。
+- 快照缺失 → exit 2（先 `preflight-apply --write-snapshot`）；键缺失或快照过期 → exit 1，不按问题快照派发。
+- `inherit`（映射为空或回退②）输出 `args={}`，由子代理按快照 `inherit` 自证。
 
 ## 恢复摘要与当前组
 
@@ -95,7 +113,7 @@ EOF
 
 ```
 tools/spec-check/
-├── bin/           六个用户入口（薄壳）
+├── bin/           七个用户入口（薄壳）
 ├── lib/           共享解析（内部模块，不是 CLI）
 └── test/          单测 + /tmp 集成演练（node --test tools/spec-check/test）
 ```

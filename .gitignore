@@ -20,4 +20,6 @@ dsh/profiles/*/.dsh-market/
 .pnpm-store/
 
 bin
+# 工具入口脚本需要入库（上面的 `bin` 规则本来只针对构建产物）
+!tools/spec-check/bin/
 node_modules/

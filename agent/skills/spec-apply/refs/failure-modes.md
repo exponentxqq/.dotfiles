@@ -13,9 +13,10 @@
 | 显式路由不在白名单（`is not allowed for this Session`） | 按三档回退：fallback 重派一次 → 继承会话模型 → 仍失败报告暂停，不反复重试（routing.md）；白名单是 DSH 会话级授权而非本工作流自设（见 dsh/README.md） |
 | 需读图而路由不支持（`does not declare image input`） | 改用 `vision` 路由重新派发；能力事实，不重试原路由 |
 | 旧会话报 `child model selection is disabled` | 配置只对新会话生效：新建会话重试；不判定工具损坏 |
-| 压缩后派发漏路由 / 子代理报 `ROUTE-MISMATCH` | 停派；按 `/tmp/spec-flow/<change>/routing.md` 重建/核对路由后显式重派；已停手任务重派，不重跑已合格任务（routing.md） |
+| 压缩后派发漏路由 / 子代理报 `ROUTE-MISMATCH` | 停派；重读 routing.md 并跑 `dispatch --change <change> --key apply` 取参后显式重派；已停手任务重派，不重跑已合格任务（routing.md） |
+| 派发工具调用缺 `provider`/`model`（静默继承主会话） | 本轮派发立即作废（**不认任何 ACK**，子代理可能回抄了提示里的期望模型）；从 `dispatch` 输出重取 `args=` 重派，登记行记 `ROUTE-DRIFT actual=<继承到的模型>` 并在呈证报告披露 |
 | 自检脚本缺失 / exit 2 / `VERDICT unchecked`（含 `parse=partial`） | 执行 SKILL.md 第二节对应人工检查项（四件套、当前组、材料、执行环境、快照、登记簿、writer），并在留痕注明「**脚本未校验**」；`parse=partial` 必须回读 `tasks.md` 再派发，**不据此派发**、不阻断在途变更。脚本路径见 `tools/spec-check/README.md` |
-| `preflight-apply` 报 `mismatch` / `!ROUTE` | 快照或映射路由不在白名单：按 [routing.md](routing.md) 三档回退，或先改映射/白名单再 `--write-snapshot` 重写并 `route-check --snapshot` 校验；**不以错快照派发** |
+| `preflight-apply` 报 `mismatch` / `!ROUTE` | 快照或映射路由不在白名单：按 [routing.md](routing.md) 三档回退，或先改映射/白名单再 `--write-snapshot` 重写并用 `dispatch --change <change> --key apply` 校验；**不以错快照派发** |
 | `registry=legacy`（v3 登记簿） | 按 v3 人工读取登记簿，**不推断 active/stalled**；不阻断在途变更；新条目按 v4 格式（带 `route`）追加 |
 | `routing.md` 缺失或与阶段不符 | 按映射文件 + 登记簿笔记覆盖重建并写回，**重建前不派发**；旧路径子代理走 `ROUTE-LEGACY` 不阻断（routing.md） |
 | `ROUTE-MISSING` / 回执无自证行 | 键缺失 → 停手，补快照键后重派；无自证行 → 记 `ACK-MISSING`，后续要求自证；不因此重跑已合格任务 |
