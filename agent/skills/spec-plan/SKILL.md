@@ -12,7 +12,7 @@ description: spec 驱动工作流的规划半程——并行双线或串行单�
 规划四阶段流水线，入口为用户级命令 `/spec-plan`，或被 `spec-workflow` 编排委托作为其阶段 1→2（参数转发、已预置不重问）：
 
 ```
-阶段1 规划编排 → 阶段1.5 收敛 → 阶段1.7 代码设计 → 阶段1.75 界面演示（条件） → 阶段2 落档（终于落档提交）
+阶段1 规划编排 → 阶段1.5 收敛 → 阶段1.7 代码设计 → 阶段1.72 方案质疑 → 阶段1.75 界面演示（条件） → 阶段2 落档（终于落档提交）
 并行=独立双线（具名 fresh 子代理）  并行=七步（含审视）   code-design.md      演示 HTML+确认      四件套+两材料+demos/
 串行=单线（explore）                串行=grill-me 直收
 ```
@@ -29,7 +29,7 @@ description: spec 驱动工作流的规划半程——并行双线或串行单�
 | --- | --- |
 | `<需求描述>` | 需求原文；为空则问「要做什么」 |
 | `--parallel` | 并行编排：双线各自独立完成——每线一个具名 fresh 子代理，同一条消息并发 `subagent(name="plan-a"/"plan-b")`、即返名（`send_message(agent="plan-a")` 同实例续话）；缺省**串行**（单线探索），阶段 1 前未给则问 |
-| `--model <阶段>=<provider>/<模型>` | 规划键（lineA/lineB/panel/design）模型覆盖，**随 fresh 子代理派发生效**；缺省读映射文件（第八节） |
+| `--model <阶段>=<provider>/<模型>` | 规划键（lineA/lineB/panel/design/challenge）模型覆盖，**随 fresh 子代理派发生效**；缺省读映射文件（第八节） |
 
 展开内容按**消费时机**外移（按下表按需读取，读到的与正文同等权威）：
 
@@ -39,6 +39,7 @@ description: spec 驱动工作流的规划半程——并行双线或串行单�
 | 并行阶段 1.5 | [convergence.md](refs/convergence.md) —— 七步判据（含探索审视） |
 | 阶段开工（首读；异常再读） | [routing.md](refs/routing.md) —— 规划键路由、三档回退、白名单、图片能力 |
 | 阶段 1.7 / 1.75 / 落档 | [planning.md](refs/planning.md) —— 前置检查展开、设计契约、界面演示 gate、落档细节 |
+| 阶段 1.72 质疑 | [challenge.md](refs/challenge.md) —— 模板、核对、上浮、降档与落档接线 |
 | 异常、边界、失败 | [failure-modes.md](refs/failure-modes.md) —— 处置表主体（红线见第九节） |
 
 **压缩后恢复速查**（红线级）：规划材料易失（落档入库的两材料除外）——中断后重进，按 `/tmp/spec-flow/<change>/` 现存文件名辨编排与阶段（`explore.md`/`decisions.md`=串行、`line-*.md`=并行），缺失即重做对应阶段并如实告知；落档后两材料从变更目录取；**绝不把待决项静默变成假设**。
@@ -95,6 +96,10 @@ description: spec 驱动工作流的规划半程——并行双线或串行单�
 
 1.5 收敛后、落档前：**恒派 fresh 子代理**（`design` 路由，不随阶段 1 编排模式变化）产出 `code-design.md`——深度契约**六字段**（触达面清单——**逐条注明所属仓** / 证据锚 / 接口与数据形状 / 决策记录 / 逐任务组实现要点 / 设计假设与未决项）+ **二行为约束**，**三档分降** L2/L1/L0（trivial 豁免派遣、inline 一行断言落档）。**派发前主会话做栈识别**，设计子代理**须先加载栈对应 writer skill**（**纯文档/技能类分支**：触达面零应用代码、全 markdown/技能 → 默认 `writing-skills`，不问三选一；其余未命中问用户三选一，**不静默跳过**）；**栈识别结论（writer 名与证据）须写入落档 design.md 决策记录。****输入材料按编排**：并行 = 需求原文+`line-a.md`+`line-b.md`+`diff-matrix.md`；串行 = 需求原文+`explore.md`+`decisions.md`。模板、深度契约与回执核对见 [planning.md](refs/planning.md)『附：代码设计环节（阶段 1.7）』。
 
+### 阶段 1.72 方案质疑（1.7 后、1.75 前）
+
+1.7 回执核对通过后，按 `challenge` 路由派 fresh 子代理（三档分降同 1.7，L0 豁免）对**已定型方案**做最强反对者攻击。产物 `challenge.md`（攻击点：论点/证据/严重度/结论），结论由主会话追加进 `code-design.md` 附录；翻案级上浮用户即暂停裁决，**不自行改方案**。细则见 [challenge.md](refs/challenge.md)。
+
 ### 阶段 1.75 界面演示 gate（1.7 后、落档前）
 
 加载 skill `ui-demo` 判定（C1∧C2∧C3 且不在排除表）：命中 → 产出演示交用户确认，**未确认不得落档**（改稿至确认，或用户书面豁免并留痕）；未命中 → `code-design.md` 记一行「1.75 未触发：<判据事实>」。演示先落 `/tmp/spec-flow/<change>/demos/`，落档复制入变更目录（第七节④断言）。细则见 [planning.md](refs/planning.md)『附：阶段 1.75 界面演示 gate』。
@@ -107,7 +112,7 @@ description: spec 驱动工作流的规划半程——并行双线或串行单�
 
 ## 八、模型路由
 
-映射文件 **`/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml`**（**绝对**路径）：规划键 `lineA`/`lineB`/`panel`/`design` → 阶段 1 A/B 线、1.5 复算线、1.7 设计线；能力键 `vision` = **读图覆盖**。规划三线恒为具名 fresh 子代理（`subagent` 具名），**fork 不支持模型选择**故不用；串行单线无派发、不消费。执行键 `apply`、`engine`/`parallelism` 由 spec-apply 消费，`verify` 由 spec-done 复用；`parallelism` 用于第七节分组上限。**优先级：`--model` > 映射文件 > 继承会话模型；派发必显式传 `provider`/`model`** 并让子代理自证。**三档回退**顺序固定、不反复重试：①有 `fallback` → 备用**重派一次**；②无或备用也失败 → **继承会话模型**一次；③仍失败 → 报告并暂停。**读图**按映射文件该键当前路由核对；报 `does not declare image input` 是**能力事实不是故障** → 改走 `vision`。细则见 [routing.md](refs/routing.md)（阶段开工首读、异常再读）。
+映射文件 **`/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml`**（**绝对**路径）：规划键 `lineA`/`lineB`/`panel`/`design`/`challenge` → 阶段 1 A/B 线、1.5 复算线、1.7 设计线、1.72 质疑线；能力键 `vision` = **读图覆盖**。规划三线恒为具名 fresh 子代理（`subagent` 具名），**fork 不支持模型选择**故不用；串行单线无派发、不消费。执行键 `apply`、`engine`/`parallelism` 由 spec-apply 消费，`verify` 由 spec-done 复用；`parallelism` 用于第七节分组上限。**优先级：`--model` > 映射文件 > 继承会话模型；派发必显式传 `provider`/`model`** 并让子代理自证。**三档回退**顺序固定、不反复重试：①有 `fallback` → 备用**重派一次**；②无或备用也失败 → **继承会话模型**一次；③仍失败 → 报告并暂停。**读图**按映射文件该键当前路由核对；报 `does not declare image input` 是**能力事实不是故障** → 改走 `vision`。细则见 [routing.md](refs/routing.md)（阶段开工首读、异常再读）。
 
 ## 九、边界与失败
 

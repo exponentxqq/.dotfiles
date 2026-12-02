@@ -129,10 +129,10 @@ openspec archive <change>           # 评审通过后归档
 
 | 文件 | 作用 |
 | --- | --- |
-| `agent/skills/spec-plan/SKILL.md` | 规划半程本体（执行手册），skill 名 `spec-plan`；阶段 1→1.5→1.7→2，落档提交即收尾 |
+| `agent/skills/spec-plan/SKILL.md` | 规划半程本体（执行手册），skill 名 `spec-plan`；阶段 1→1.5→1.7→1.72→2，落档提交即收尾 |
 | `agent/skills/spec-plan/refs/planning.md` | 双线派发模板与回执核对、前置检查展开、代码设计环节（栈识别与 writer skill 接线、深度契约、三档分降）、落档细节（四件套、批次契约、**组=执行审核批次**）——阶段 1/1.7 派发前与落档时读取 |
 | `agent/skills/spec-plan/refs/convergence.md` | 阶段 1.5 六步判据与 `grill-me` 设计树/前沿分轮方法——**阶段 1.5 读取** |
-| `agent/skills/spec-plan/refs/routing.md` | 规划键（lineA/lineB/panel/design/vision）路由、图片能力、白名单、三档回退、路由自检（`route-check`）——**阶段开工首读；异常再读** |
+| `agent/skills/spec-plan/refs/routing.md` | 规划键（lineA/lineB/panel/design/challenge/vision）路由、图片能力、白名单、三档回退、路由自检（`route-check`）——**阶段开工首读；异常再读** |
 | `agent/skills/spec-plan/refs/failure-modes.md` | 规划侧失败处置（grill-me 降级、规划线/设计线失败、栈识别三选一、writer 加载失败）——**异常时读取** |
 | `agent/skills/spec-workflow/SKILL.md` | 全流程编排与衔接半程本体，skill 名 `spec-workflow`；执行/终末为委托指针 |
 | `agent/skills/spec-workflow/refs/failure-modes.md` | 衔接与编排侧失败处置——**异常时读取** |
@@ -178,7 +178,7 @@ openspec archive <change>           # 评审通过后归档
 
 ### 规划半程（spec-plan 承载）
 
-1 独立双线规划（**两条方向不同、各自完整的独立规划线，不是分工**：A 线 = 需求与价值、范围与边界；B 线 = 实现与约束、反例与风险；各自产出**同一套 7 字段完整轻量草案**——目标与非目标、范围与边界、方案与取舍、任务拆分草案、验证思路、风险与未知项、假设清单；**互不读取对方产物、不共享中间结论**；待决问题经中转协议上浮）→ 1.5 差异收敛与分歧复算（**共识 / 分歧 / 单边遗漏**三分类，单边项逐项核验不丢弃；可查证分歧自行裁定不问用户；影响走向且无法查证的分歧派第三条独立子代理复算（键 `panel`，不以既有草案为输入）；决策项按 **`grill-me` 设计树/前沿法**提问——只问前沿、≤5 问/轮附推荐、答完重算前沿，前沿为空或用户确认共识才收敛）→ 1.7 代码设计（**恒派 fresh 子代理**（键 `design`），不随阶段 1 编排模式变化；派发前主会话做栈识别（`pom.xml`/`build.gradle*` 含 `spring-boot` 判 Spring、`nuxt.config.*` 或 package.json 依赖含 `nuxt` 判 Nuxt，monorepo 子包一并探测，双命中全加载），设计子代理**先加载栈对应 writer skill**（纯文档/技能类默认 `writing-skills`；Spring/Nuxt 按判据点名），未命中问用户三选一；产出 `/tmp/spec-flow/<change>/code-design.md` 深度契约六字段（触达面清单 / file:line 证据锚 / 接口与数据形状 / 决策记录附被否反例 / 逐任务组实现要点 / 假设与未决项）+ 二行为约束；**栈识别结论写入落档 design.md 决策记录**——执行侧从工件读取，接续恢复不丢失）→ 2 落档（`openspec-propose` 产四件套、`openspec validate --strict` 零告警、工件单独提交；**tasks 分组 = 执行审核批次**，组内单任务合法、分组兼顾审核节奏；落档即停，不涉及执行模式，告知 `/spec-flow continue` 接续）。
+1 独立双线规划（**两条方向不同、各自完整的独立规划线，不是分工**：A 线 = 需求与价值、范围与边界；B 线 = 实现与约束、反例与风险；各自产出**同一套 7 字段完整轻量草案**——目标与非目标、范围与边界、方案与取舍、任务拆分草案、验证思路、风险与未知项、假设清单；**互不读取对方产物、不共享中间结论**；待决问题经中转协议上浮）→ 1.5 差异收敛与分歧复算（**共识 / 分歧 / 单边遗漏**三分类，单边项逐项核验不丢弃；可查证分歧自行裁定不问用户；影响走向且无法查证的分歧派第三条独立子代理复算（键 `panel`，不以既有草案为输入）；决策项按 **`grill-me` 设计树/前沿法**提问——只问前沿、≤5 问/轮附推荐、答完重算前沿，前沿为空或用户确认共识才收敛）→ 1.7 代码设计（**恒派 fresh 子代理**（键 `design`），不随阶段 1 编排模式变化；派发前主会话做栈识别（`pom.xml`/`build.gradle*` 含 `spring-boot` 判 Spring、`nuxt.config.*` 或 package.json 依赖含 `nuxt` 判 Nuxt，monorepo 子包一并探测，双命中全加载），设计子代理**先加载栈对应 writer skill**（纯文档/技能类默认 `writing-skills`；Spring/Nuxt 按判据点名），未命中问用户三选一；产出 `/tmp/spec-flow/<change>/code-design.md` 深度契约六字段（触达面清单 / file:line 证据锚 / 接口与数据形状 / 决策记录附被否反例 / 逐任务组实现要点 / 假设与未决项）+ 二行为约束；**栈识别结论写入落档 design.md 决策记录**——执行侧从工件读取，接续恢复不丢失）→ 1.72 方案质疑（fresh 具名子代理按 `challenge` 键攻击已定型方案；结论附录入 `code-design.md`；翻案级上浮用户；三档分降同 1.7）→ 2 落档（`openspec-propose` 产四件套、`openspec validate --strict` 零告警、工件单独提交；**tasks 分组 = 执行审核批次**，组内单任务合法、分组兼顾审核节奏；落档即停，不涉及执行模式，告知 `/spec-flow continue` 接续）。
 
 **代码设计三档分降**（阶段 1.7 派发前判定）：**L2 全深度**（默认）六字段与二行为约束全部执行；**L1**（触达面 ≤2 文件且无新接口）字段 ③④⑤ 与验证映射单行简述，①⑥ 与二行为约束恒成立；**L0**（trivial：单文件 + 无接口变更 + 无逻辑分支变化）豁免 fresh 派遣，主会话 inline 一行断言落档并标注「未触 writer 约束」，涉分层/拆分/接口即升档；`code-design.md` 产物 schema 恒在。
 

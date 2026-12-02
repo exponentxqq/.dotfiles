@@ -1,5 +1,5 @@
 ---
-description: 固定工作流规划半程：独立双线规划→差异收敛→代码设计→落档提交，到落档即止（spec-plan）
+description: 固定工作流规划半程：独立双线规划→差异收敛→代码设计→方案质疑→落档提交，到落档即止（spec-plan）
 argument-hint: "[需求描述] [--parallel] [--model <规划阶段>=<provider>/<模型>]"
 ---
 加载 spec-plan skill，并按其固定工作流执行（只规划落档，不动手实现）。

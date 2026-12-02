@@ -52,7 +52,7 @@
 
 ## 附：阶段 1.75 界面演示 gate（自 SKILL.md §六 外移）
 
-**消费时机**：阶段 1.7 回执核对通过之后、阶段 2 落档之前；**由主会话 inline 执行**（不派子代理——本环节要逐轮看图确认，子代理无法直问用户；映射文件不设 `demo` 键）。判定标准、排除表、L1/L2/L3、产物规范与自检序列的**唯一权威源是 skill `ui-demo`**——本文件不复述判据，只写落点、留痕与落档接线。
+**消费时机**：阶段 1.72 方案质疑回执核对通过之后、阶段 2 落档之前（1.72 见 [challenge.md](challenge.md)）；**由主会话 inline 执行**（不派子代理——本环节要逐轮看图确认，子代理无法直问用户；映射文件不设 `demo` 键）。判定标准、排除表、L1/L2/L3、产物规范与自检序列的**唯一权威源是 skill `ui-demo`**——本文件不复述判据，只写落点、留痕与落档接线。
 
 1. **判定与留痕**：加载 `ui-demo` 按其判定表判 C1∧C2∧C3 与排除表。命中 → 在 `/tmp/spec-flow/<change>/code-design.md` 末尾追加 `## 附：阶段 1.75 界面演示（判定与确认）`，逐行记 C1/C2/C3 事实依据、分档与理由、产物路径、确认结论（确认／改稿轮次／豁免依据）。未命中 → 同处记一行 `1.75 未触发：<哪条不成立或命中哪行排除表>`——**一行也必须有**，供执行侧与接续恢复审计。
 2. **产出与预览**：先落 `/tmp/spec-flow/<change>/demos/<slug>.html`（容器内路径），**宿主等价路径 = `/data/tmp/spec-flow/<change>/demos/<slug>.html`**（容器 `/tmp` 即宿主 `/data/tmp`，身份挂载三端同见）。自检按 `ui-demo` 的 chrome-shared 序列对 `file:///tmp/...` 截图并核对控制台；MCP 不可用按该 skill 的降级路径如实标注证据缺口。
@@ -72,7 +72,7 @@
    - 每任务一行 `- [ ] N.M <一句可执行描述>；验证：<验证句>`；描述须**引用该任务触达文件在 `code-design.md` 触达面清单中的条目编号**（硬契约，「组内不写同一文件」据此机械化核对）。
    - **验证句**必须是第三方可核对的（具体命令、文件路径+断言、可观察输出），禁止「已实现」「工作正常」这类空话。例：`验证：python3 -c "import yaml;d=yaml.safe_load(open('x.yaml'));assert 'models' in d"` 退出码 0；或 `验证：grep -n 'spec-plan' agent/skills/README.md 命中且表格行存在`。
    - 同组并行 ≤ 映射文件 `parallelism`（缺键按 3），超出则拆组；两引擎同受在线并发上限约束。
-3. **分歧点提问**：工件之间存在取舍、design 有多种方案、需求有歧义时，一次问清；不自行拍板。**阶段 1.7 设计线上浮的待决项并入此处**（见「附：代码设计环节（阶段 1.7）」的上浮接线），不新开通道。
+3. **分歧点提问**：工件之间存在取舍、design 有多种方案、需求有歧义时，一次问清；不自行拍板。**阶段 1.7 设计线与 1.72 质疑线上浮的待决项并入此处**（见「附：代码设计环节（阶段 1.7）」与 [challenge.md](challenge.md) 的上浮接线），不新开通道。
 4. **校验（两段式）**：先机械断言两份落档材料已在变更目录——`test -f openspec/changes/<change>/code-design.md` 与 `test -f openspec/changes/<change>/diff-matrix.md`（串行 `decisions.md`），任一缺失回到第 1 步补复制（`openspec validate` 只认工件结构，不覆盖附加文件）；再跑 `openspec validate <change> --strict`，必须退出码 0 且无 error/warning。任一不通过则修工件重跑，**不得带病落档**。
    - **界面演示产物断言（条件项）**：`code-design.md` 含「阶段 1.75 界面演示」附录时，`test -d openspec/changes/<change>/demos && test -n "$(ls -A openspec/changes/<change>/demos/)"` 退出码 0，且该目录随第 7 步一并 `git add`；未触发则跳过本行并在 `design.md` 决策记录留未触发判定。
 5. **落档即停（规划边界）**：本阶段只产出规划工件，**不写项目代码、不在同一轮继续执行**。

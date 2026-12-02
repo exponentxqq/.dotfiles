@@ -12,7 +12,7 @@
 | `verify` | 阶段 4 归档前验证子代理；由 spec-done 复用，本文件仅注记执行侧视角 |
 | `vision` | **读图覆盖（能力键）**：某阶段需图片输入而阶段路由不支持图片 → 改走本键；支持则保持阶段路由 |
 
-> **规划键归属**：`lineA`/`lineB`/`panel`/`design` 由 spec-plan 消费（其 refs/routing.md 为该侧唯一权威源）；`--model` 规划键由 spec-workflow 原样转发；四段共用同一映射文件与白名单。
+> **规划键归属**：`lineA`/`lineB`/`panel`/`design`/`challenge` 由 spec-plan 消费（其 refs/routing.md 为该侧唯一权威源）；`--model` 规划键由 spec-workflow 原样转发；四段共用同一映射文件与白名单。
 
 ### 路由快照与压缩恢复（执行侧唯一派发源）
 

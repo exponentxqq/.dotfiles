@@ -259,7 +259,7 @@
 
 ### 3.2 质疑派发提示词模板（全文，唯一权威稿）
 
-> 使用方式：主会话替换 `<...>` 占位；`refs/challenge.md` 的 `## 三、派发模板` **逐字照抄本节**。模板不写具体模型值，只写 `<provider>/<model>`。L0 不派发，不填本模板。**不传 `explore.md`/`line-*.md`**：质疑对象是收敛结论 + 代码设计，不是重新探索（避免重复上游与扩大攻击面）。
+> 使用方式：主会话替换 `<...>` 占位；`refs/challenge.md` 的 `## 三、派发模板` **逐字照抄本节**。模板不写具体模型值，只写 `<provider>/<model>`。L0 不派发，不填本模板。**不传 `explore.md`/`line-*.md`**：质疑对象是收敛结论 + 代码设计，不是重新探索（避免重复上游与扩大攻击面）。provider 一致性由主会话派发参数回看核对（子代理系统提示仅含模型名——GREEN dry-run 实证，R6）。
 
 ````text
 路由键=challenge 路由值=<provider>/<model> 映射文件=/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml（开工自证：读你系统提示中的 "powered by <模型> model" 行，按模型名（路由值 `/` 后段）比对；不一致则停手，以 send_message(agent="lead") 上行「[上行][<change>][质疑][异] 路由漂移 expected=<路由值> actual=<实际> / 阻塞：是」，并在最终回执首行写 ROUTE-MISMATCH；一致则在回执首行写 ROUTE-ACK model=<实际模型>，不得抄路由行的期望值）。
@@ -272,7 +272,7 @@
 需求原文（逐字）：
 <用户需求，逐字>
 输入材料（逐字读全）：
-- /tmp/spec-flow/<change>/decisions.md（并行编排改为 diff-matrix.md）
+- <收敛材料绝对路径（串行编排 = /tmp/spec-flow/<change>/decisions.md；并行编排 = /tmp/spec-flow/<change>/diff-matrix.md）>
 - /tmp/spec-flow/<change>/code-design.md
 方案受 writer skill `<writer skill 名>` 规范约束（栈识别结论见 code-design.md 决策记录）；不把符合该规范的设计判为缺陷，拿不准时降为记录级。
 你的产物路径：/tmp/spec-flow/<change>/challenge.md（只写这一份，不写其他文件）
@@ -344,7 +344,7 @@
 
 ### 3.4 `code-design.md` 质疑结论附录（标题与字段）
 
-在 `/tmp/spec-flow/<change>/code-design.md` 末尾、1.75 附录之前追加；标题逐字：
+在 `/tmp/spec-flow/<change>/code-design.md` 的 1.75 附录之前追加（无 1.75 附录时追加于文件末尾）；标题逐字：
 
 ```markdown
 ## 附：阶段 1.72 方案质疑（结论与处置）
@@ -437,15 +437,16 @@
 
 **代价（接受）**：/tmp 清理后原始报告丢失；附录保留结论与证据锚，不保留攻击者全文论证。
 
-### D4 翻案处置：上浮用户、并入落档分歧点，不自动重开
+### D4 翻案处置：上浮用户即时代问、裁决后才进 1.75，不自动重开
 
-**决定**：翻案级只写报告 + 上浮主会话；主会话把「问题/选项/推荐/影响面」并入落档分歧点提问（`planning.md:75`）。用户三选一：a) 回 1.5 重收敛；b) 回 1.7 改设计；c) 带已知缺陷落档（降为记录级）。不自动回炉、不自行改方案。
+**决定**：翻案级只写报告 + 上浮主会话；主会话把「问题/选项/推荐/影响面」**即时代问用户**（翻案级上浮即暂停推进，用户裁决后才进 1.75；GREEN dry-run DQ 实测修正 2026-12-02——原「并入落档分歧点」延后语义与 Q1「翻案不废演示」冲突）。用户三选一：a) 回 1.5 重收敛；b) 回 1.7 改设计；c) 带已知缺陷落档（降为记录级）。不自动回炉、不自行改方案。
 
 **被否方案与理由**：
 
 - **自动回 1.5 重收敛**：一次误判会推翻已收敛的五项决议，churn 失控；翻案权属于用户。
 - **质疑子代理自行改方案**：越权且与「只读攻击」冲突；作者/攻击者角色混淆。
 - **忽略翻案级**：等于把方案级错误留到执行期，违背本环节的增量价值。
+- **并入落档分歧点延后问**（GREEN dry-run 实测否决）：翻案废已确认演示（1.75 已跑），Q1「先于演示、翻案不废演示」依据落空；返工成本最高。
 
 **反例**：若质疑者把「1.72 位置」误判为「应回 1.6」，自动回炉会重开 decisions.md 的 Q1（用户已定 1.72），并可能连带推翻 Q2–Q5；上浮用户则可在一次提问中裁决，成本可控。
 
@@ -564,12 +565,16 @@
 - [ ] 1.2 **模板草案**（只读素材）：从 3.2/3.3/3.4 抽取到 `/tmp/.../template-draft.md`，含路由行、角色、输入、产物契约、行为约束、上行段、附录字段。验证：`test -s`；`grep -c '最强反对者'` ≥1；`grep -c '翻案级'` ≥2；`grep -c 'ROUTE-ACK'` ≥1；`python3 -c "assert len(open('/tmp/.../template-draft.md',encoding='utf-8').read())<=3500"`。
 
 > 组内无写冲突（两个任务只写不同 /tmp 文件）；1.1/1.2 互不依赖，可并行。
+>
+> **组 1 终形态（2026-12-02 执行实测定稿）**：1.1/1.2 全勾。RED 实测（red-baseline.md）：裸审阅自发完成证据锚抽查并实证 2 条验证句硬伤（甲 1/2，lead 复核属实）+ lead 复核发现第三处（1.1 触达面空断言被在途未跟踪文件 `tools/spec-check/test/cli.dispatch.test.mjs` 恒矛盾，零写仓以基线 diff 判）；无整体攻击 → 不触发「模板增量价值需重评」。用户三项裁决（组 1 收尾）：DQ-R1 验证句口径修正 + R1 留痕（tasks.md 附录）；DQ-R2 §3.2/§3.4 三处契约修订先行（丙 6/7/8 已落入本文件 §3.2 路由自证行、输入材料行、§3.4 附录落点行）；DQ-R3 GREEN 处置对称条款补齐（6.3）。记录级不修留痕：乙 4（RED 为对照组实验而非 TDD 失败测试，5.0 映射表述保留、语义按此理解）、乙 5（单次结构校验证据强度缺口，5.0 已承认不冒充统计显著）、丙 9（T10 尾句半角逗号，delta 已提交不改）、丁 10–13。1.2 产物 template-draft.md 3023 cp（五验证句 lead 复跑全绿）。
 
 ### 5.2 组 2：新建 `refs/challenge.md`
 
 - [ ] 2.1 **T2**：写 `agent/skills/spec-plan/refs/challenge.md`，8 节结构按 ① T2；`## 三、派发模板` 照抄 3.2；回执核对按 3.3；档位/翻案/修正/留痕按 3.4/3.5；**不写具体模型值**。验证：`python3 -c "p='agent/skills/spec-plan/refs/challenge.md';s=open(p,encoding='utf-8').read();assert len(s)<=6000,(len(s));assert '最强反对者' in s;assert s.count('翻案级')>=3;assert 'ROUTE-ACK' in s;assert '路由键=challenge' in s;assert 'glm-5' not in s and 'deepseek' not in s;print(len(s))"`；`grep -c '^## [一二三四五六七八]、' agent/skills/spec-plan/refs/challenge.md` = 8。
 
 > 组 2 依赖 1.2 的模板草案；单任务，无组内冲突。
+>
+> **组 2 终形态（2026-12-02 执行实测定稿）**：2.1 勾选。challenge.md 落地 5954 cp（内控 ≤6000），8 节齐；§3.2 逐字照抄经 lead 程序化 diff 证实（55 行一致，含 R2 修订行：路由自证全值比对 + 收敛材料整行占位）；§3.4 修订落点（1.75 附录之前/无则末尾）进入六节；全文零具体模型值（含变体扫描）。DQ-T2 用户裁决：六节引用式追认（九字段名清单 + §3.4 为准，不复抄——复抄 ~6450 cp 超内控）。R4 留痕：本环境裸 grep 对 CJK 括号表达式按字节解释（C locale），复跑八节/五节类断言须 `LC_ALL=C.UTF-8`（tasks.md 附录 R4）。写作栈 writing-skills 已由执行子代理加载并遵守（重参考外置/recipe/码点预算）。
 
 ### 5.3 组 3：入口骨架与指针
 
@@ -577,17 +582,21 @@
 - [ ] 3.2 **T3**：改 `agent/skills/spec-plan/refs/planning.md` 两处（1.1 的 E1/E2）。验证：`python3 -c "assert len(open('agent/skills/spec-plan/refs/planning.md',encoding='utf-8').read())<=7780"`；`grep -c '阶段 1.72 方案质疑回执核对通过之后' ...` = 1；`grep -c '1.72 质疑线' ...` = 1。
 
 > 组内两个任务写不同文件（SKILL.md / planning.md），无写冲突；均依赖组 2 的 challenge.md 存在。
+>
+> **组 3 终形态（2026-12-02 执行实测定稿）**：3.1/3.2 全勾。SKILL.md 五处逐字落点照抄（E1–E5），实测 8130 cp（设计预估 8128、差 2——E4 实际字数略超逐字稿预估，内控 8140 内、硬限 8192 余 62）；planning.md 两处逐字接线，实测 7749 cp 精确命中设计预算（内控 7780 余 31）。验证句全绿（阶段1.72=1——E1 胶着式独占命中、E4 空格式标题不命中即丁 13 所述命名分裂效应，无验证冲突）；§六标题与「规划三线恒为具名 fresh 子代理」表述均未改（diff 证实）。1.72 骨架子节与消费时机表、键表、§八路由行的指针均指向 refs/challenge.md（组 2 产物 5954 cp）。
 
 ### 5.4 组 4：总览、配置、键表、薄壳
 
 - [ ] 4.1 **T5**：改 `agent/skills/spec-workflow/SKILL.md:15` 流水线。验证：`python3 -c "assert len(open('agent/skills/spec-workflow/SKILL.md',encoding='utf-8').read())<=7300"`；`grep -c '阶段1.72 方案质疑' ...` = 1。
 - [ ] 4.2 **T6 + T8**：改 `dsh/spec-workflow.yaml`（challenge 块 + 头注释）与两个测试文件（`mapping.test.mjs` 8 键、`cli.route-check.test.mjs` mapping=8）。验证：`python3 -c "import yaml;d=yaml.safe_load(open('dsh/spec-workflow.yaml',encoding='utf-8'));c=d['models']['challenge'];assert c['provider']=='zcode-plan' and c['model']=='glm-5.4' and c['fallback']=={'provider':'deepseek-official','model':'deepseek-flash'},c;print('ok')"`；`node --test tools/spec-check/test/mapping.test.mjs tools/spec-check/test/cli.route-check.test.mjs` 全绿；`node tools/spec-check/bin/route-check.mjs --print-providers | grep 'keys=.*challenge'` 命中；`node tools/spec-check/bin/route-check.mjs --no-authorized | grep -E '^key=challenge |^VERDICT ok-static'` 两行命中。
-- [ ] 4.3 **T4**：改 `agent/skills/spec-plan/refs/routing.md` 四处（1.1）。验证：`python3 -c "assert len(open('agent/skills/spec-plan/refs/routing.md',encoding='utf-8').read())<=4200"`；`grep -c '| \`challenge\` |' ...` = 1；`grep -c 'challenge' ...` ≥4；`grep -c 'glm-5\|deepseek' ...` = 0。
+- [ ] 4.3 **T4**：改 `agent/skills/spec-plan/refs/routing.md` 四处（1.1）。验证：`python3 -c "assert len(open('agent/skills/spec-plan/refs/routing.md',encoding='utf-8').read())<=4200"`；`grep -c '| \`challenge\` |' ...` = 1；`grep -c 'challenge' ...` ≥3（R1：四处改点含拉丁 challenge 仅 3 行）；`grep 'glm-5\|deepseek' ... | grep -v 'providers/data' | wc -l` = 0（R1：排除 pi-ai provider 数据文件行）。
 - [ ] 4.4 **T7**：改 `dsh/commands/spec-plan.md:2` description。验证：`grep -c '方案质疑' ...` = 1；`python3 -c "assert len(open('dsh/commands/spec-plan.md',encoding='utf-8').read())<=360"`。
 - [ ] 4.5 **T12**：改 `dsh/README.md` 三处（1.1 的 `:132/:135/:184`）。验证：`python3 -c "s=open('dsh/README.md',encoding='utf-8').read();assert '1→1.5→1.7→1.72→2' in s;assert 'lineA/lineB/panel/design/challenge/vision' in s;assert '1.72 方案质疑' in s;print('ok')"`；**组收尾审核呈证**：贴 `git diff -- dsh/README.md` 混合 diff，向用户指出含在途变更改动，由用户裁决提交方式（不得静默吞并）。
 - [ ] 4.6 **T13**：改 `agent/skills/spec-apply/refs/routing.md:15`（1.1）。验证：`python3 -c "assert len(open('agent/skills/spec-apply/refs/routing.md',encoding='utf-8').read())<=4900"`；`grep -c 'challenge' agent/skills/spec-apply/refs/routing.md` = 1；**组收尾审核呈证**：贴 `git diff -- agent/skills/spec-apply/refs/routing.md` 混合 diff，由用户裁决提交方式。
 
 > 组内六个任务写不同文件（spec-workflow / yaml+两测试 / routing / command / dsh README / spec-apply refs），无写冲突。4.5（T12）与 4.6（T13）与 4.2/4.3 无文件冲突；`challenge` 键名与 1.72 阶段名已在本设计 1.1 定稿，两任务直接照抄，不依赖 4.2/4.3 的产出，可并行。两文件与在途变更同文件，按 1.1「T12/T13 同文件冲突处置」在组收尾呈证，由用户裁决提交方式。
+>
+> **组 4 终形态（2026-12-02 执行实测定稿）**：4.1–4.6 全勾（T4.3 首派实例中断判已丢、冷兜底 @r2 一次完成）。实测码点：spec-workflow/SKILL.md 7225（精确命中预算 7211→7225）、spec-plan routing.md 3883（预算 ≤4002）、commands/spec-plan.md 336（精确命中 331→336）、spec-apply routing.md 4848（预算 +10 实测 +12 属估算近似）、dsh/README.md 无约束（grep 三断言过）。yaml challenge 块逐字落位（:31–34）+ 头注释三处同步；两测试 8 键同步后 node --test 11/11 全绿；route-check `key=challenge` + `VERDICT ok-static` 命中；print-providers challenge 双行命中（zcode-plan 主 + deepseek-official fallback）。T12/T13 混合 diff：本变更换行恰三处/一处，在途 hunk 逐一未触碰（呈证材料见组收尾）。R5 留痕：T4.3 V2 转义歧义 + 宿主无 PyYAML 替代口径（tasks.md 附录）。
 
 ### 5.5 组 5：spec delta 形状与严格校验（只读）
 
@@ -595,15 +604,19 @@
 - [ ] 5.2 **严格校验**：`openspec validate add-spec-challenge-step --strict`。验证：退出码 0 且输出无 `WARNING`（`... > /tmp/.../validate.txt 2>&1 && ! grep -q 'WARNING' /tmp/.../validate.txt`）。失败即停并上浮，**不自行改 delta**。
 
 > 组内只读（5.1 只写 /tmp 脚本），无写冲突；依赖 T9/T10 已在落档生成。
+>
+> **组 5 终形态（2026-12-02 执行实测定稿）**：5.1/5.2 全勾。assert-delta.py（~340 行纯标准库）七项断言 7/7 PASS、exit 0（lead 独立复跑同过；正文码点 420/380/482/340 与 §1.4 参考值吻合、场景 19 个全含 WHEN/THEN、MODIFIED 集合包含关系三组成立、尾句与键列替换逐字成立）；脚本自缺陷（节名归一化致首跑 exit 1 与空集假阳性风险）经执行子代理自查修复（归一化+空集守卫）并如实披露。openspec validate --strict exit 0、输出「is valid」、无 WARNING（validate.txt 落盘；lead 独立复跑同过）。执行插曲：T5.2 曾因登记簿回填竞态按检查点①停手 VOIDED 上行，经同实例续话授权后完成——协议设计内的正常往返；其完整回执延迟到达补记 ROUTE-ACK 一致。
 
 ### 5.6 组 6：校验与回归
 
 - [ ] 6.1 **全量静态断言**：对 T1–T5 五个技能/ref 文件跑码点一揽子断言 + 本变更路径的空白检查。验证：`python3 -c "caps={'agent/skills/spec-plan/SKILL.md':8140,'agent/skills/spec-plan/refs/challenge.md':6000,'agent/skills/spec-plan/refs/planning.md':7780,'agent/skills/spec-plan/refs/routing.md':4200,'agent/skills/spec-workflow/SKILL.md':7300};bad=[(f,len(open(f,encoding='utf-8').read())) for f,c in caps.items() if len(open(f,encoding='utf-8').read())>c];print(bad);raise SystemExit(1 if bad else 0)"`；`git diff --check -- <T1–T8 的 9 个路径>` 退出码 0（T12/T13 的 diff 与在途改动混合，不纳入自动空白检查，由 4.5/4.6 呈证）。
 - [ ] 6.2 **回归与路由**：`node --test tools/spec-check/test` 全绿；`route-check --no-authorized` 给 `key=challenge` 与 `VERDICT ok-static`。验证：`node --test tools/spec-check/test 2>&1 | grep -E '^ℹ fail 0'` 命中；`node tools/spec-check/bin/route-check.mjs --no-authorized | grep -E '^key=challenge |^VERDICT ok-static'` 两行命中；主会话另按 `refs/routing.md:28–42` 三步跑一次授权面核对并留痕（`auth=checked|unchecked`）。
-- [ ] 6.3 **GREEN dry-run**（T2 有效性）：把 3.2 填好（`<change>=add-spec-challenge-step`、`<project root>`、`<路由值>` 取 yaml `challenge`、`<writer skill 名>=writing-skills`、`<档位>=L2`、输入用 `openspec/changes/add-spec-challenge-step/code-design.md`）落 `/tmp/.../green-prompt.txt`；派 fresh 子代理，产物落 `/tmp/.../challenge-dryrun.md`。同时写 `/tmp/.../check-challenge.py` 做结构断言：5 节齐备、摘要计数与攻击点条目自洽、每条翻案级/修正级有 `file:line` 证据、攻击点为 0 时覆盖核对逐项含「未找到可推翻证据」、摘要结论三选一。验证：`test -s`；`grep -c '^## \(摘要\|覆盖核对\|攻击点\|重评估\|处置建议\)' /tmp/.../challenge-dryrun.md` = 5；`python3 /tmp/.../check-challenge.py /tmp/.../challenge-dryrun.md` 退出码 0；派发前后各存 `git status --porcelain -- agent/skills/spec-plan agent/skills/spec-workflow dsh/spec-workflow.yaml dsh/commands tools/spec-check/test dsh/README.md agent/skills/spec-apply/refs/routing.md > /tmp/.../status-before-green.txt`（派发前）与 `.../status-after-green.txt`（派发后），`diff -u` 两份退出码 0（dry-run 只写 /tmp）。字段不全 → 修 T2 模板（仅改措辞）后重跑一次并记录差异；不得改 3.3 字段集。
+- [ ] 6.3 **GREEN dry-run**（T2 有效性）：把 3.2 填好（`<change>=add-spec-challenge-step`、`<project root>`、`<路由值>` 取 yaml `challenge`、`<writer skill 名>=writing-skills`、`<档位>=L2`、输入用 `openspec/changes/add-spec-challenge-step/code-design.md`）落 `/tmp/.../green-prompt.txt`；派 fresh 子代理，产物落 `/tmp/.../challenge-dryrun.md`。同时写 `/tmp/.../check-challenge.py` 做结构断言：5 节齐备、摘要计数与攻击点条目自洽、每条翻案级/修正级有 `file:line` 证据、攻击点为 0 时覆盖核对逐项含「未找到可推翻证据」、摘要结论三选一。验证：`test -s`；`grep -c '^## \(摘要\|覆盖核对\|攻击点\|重评估\|处置建议\)' /tmp/.../challenge-dryrun.md` = 5；`python3 /tmp/.../check-challenge.py /tmp/.../challenge-dryrun.md` 退出码 0；派发前后各存 `git status --porcelain -- agent/skills/spec-plan agent/skills/spec-workflow dsh/spec-workflow.yaml dsh/commands tools/spec-check/test dsh/README.md agent/skills/spec-apply/refs/routing.md > /tmp/.../status-before-green.txt`（派发前）与 `.../status-after-green.txt`（派发后），`diff -u` 两份退出码 0（dry-run 只写 /tmp）。字段不全 → 修 T2 模板（仅改措辞）后重跑一次并记录差异；不得改 3.3 字段集。GREEN 攻击出真实设计缺陷（翻案级/修正级）→ 记录并上浮用户裁决，不自行改设计（与 1.1 RED 上浮条款对称；组 1 收尾 DQ-R3 裁决补齐）。
 - [ ] 6.4 **工作区纪律**：执行期只写 T1–T8 + T12/T13；除 T12/T13（用户授权）外，不 stash/commit/revert 其余 16 处脏改动。验证：`git status --porcelain > /tmp/.../status-final.txt`；`comm -13 <(sort /tmp/.../status-baseline.txt) <(sort /tmp/.../status-final.txt)` 的**新增条目路径** ⊆ {T1–T8 的 9 个路径} ∪ {`openspec/changes/add-spec-challenge-step/{code-design.md,design.md,tasks.md}`}；`git diff --name-only -- <T1–T8 + T12/T13 的 11 个路径>` 命中全部 **10 个已跟踪文件**（`refs/challenge.md` 由下一条 `??` 断言覆盖）；`diff <(git stash list) /tmp/.../stash-baseline.txt` 退出码 0。注：T12/T13 是 baseline 已有的脏项（不属新增条目），其改动由 4.5/4.6 的 grep 与本条 `git diff` 路径命中验证；两文件 diff 与在途变更混合，组收尾按 1.1「T12/T13 同文件冲突处置」呈证，由用户裁决提交方式，**不得静默吞并**。
 
 > 组内 6.1/6.2/6.4 只读；6.3 只有在字段不全时才写 T2（修后回跑 6.1/6.2）。无组内写冲突。
+>
+> **组 6 终形态（2026-12-02 执行实测定稿）**：6.1–6.4 全勾，**17/17 全部完成**。6.1 码点一揽子复跑（修订后终态：SKILL 8127/challenge 5986/planning 7749/routing 3883/spec-workflow 7225）全绿 + 空白检查过；6.2 node --test 79/79、route-check key=challenge + ok-static、授权面三步 VERDICT ok（8 键全 auth=ok）；6.3 GREEN dry-run 三验证全过（五节=5、check-challenge 7/7、快照 diff exit=0 零写仓实证）——**模板有效性（T2 验收）达成**，产物 18 攻击点（翻案 0/修正 10/记录 8）、结论「部分修正」，其中 2 条修正级经用户裁决落盘处置（R6/R7），其余 8 修正 + 8 记录级见 challenge-dryrun.md 留呈证参考；6.4 新增 12 条 ⊆ 白名单、stash 不变。R6/R7 修订连锁全套断言复跑过（validate --strict + assert-delta 7/7 + 码点 + 模板块两侧逐字一致）。
 
 ### 5.7 任务—触达面条目对照
 

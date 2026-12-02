@@ -2,7 +2,7 @@
 
 ## 八、模型路由（规划键）
 
-映射文件：**`/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml`**（**绝对**路径；dsh 容器内 `~` = `/home/docker`，不写 `~/develop/...`）。**各键用什么模型，一律以该文件当前内容为唯一来源**——本文件不例举、不复述任何具体模型、fallback 组合与套餐策略（分档口径见文件头注释），防双源漂移。schema（只约定键与结构，值以文件为准）：`models.<键> = { provider, model, fallback?: { provider, model } }`（规划键 `lineA`/`lineB`/`panel`/`design`；能力键 `vision` 单行）；顶层 `parallelism` 为落档分组上限。
+映射文件：**`/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml`**（**绝对**路径；dsh 容器内 `~` = `/home/docker`，不写 `~/develop/...`）。**各键用什么模型，一律以该文件当前内容为唯一来源**——本文件不例举、不复述任何具体模型、fallback 组合与套餐策略（分档口径见文件头注释），防双源漂移。schema（只约定键与结构，值以文件为准）：`models.<键> = { provider, model, fallback?: { provider, model } }`（规划键 `lineA`/`lineB`/`panel`/`design`/`challenge`；能力键 `vision` 单行）；顶层 `parallelism` 为落档分组上限。
 
 **优先级：命令行 `--model <阶段>=<provider>/<模型>` > 映射文件 `models` > 继承会话模型。** `--model` 只覆盖主路由，`fallback` 只能写在文件里。
 
@@ -11,13 +11,14 @@
 | `lineA` / `lineB` | 阶段 1 A/B 线规划派发——`plan-a`/`plan-b` 具名 fresh 子代理，**恒适用**（串行单线无派发、不消费） |
 | `panel` | 阶段 1.5 分歧复算子代理（仅存在需复算的分歧时派发；恒 fresh 具名） |
 | `design` | 阶段 1.7 代码设计子代理（恒 fresh 具名，深度契约见 [planning.md](planning.md)） |
+| `challenge` | 阶段 1.72 方案质疑子代理（1.7 后、1.75 前；恒 fresh 具名；三档分降同 1.7；模板与核对见 [challenge.md](challenge.md)） |
 | `vision` | **读图覆盖（能力键）**：某阶段需图片输入而阶段路由不支持图片 → 改走本键；支持则保持阶段路由 |
 
-**编排适用性**：规划键恒适用——规划线、复算线、设计线即具名 fresh 子代理（与执行侧同一 `subagent` 机制）；串行单线不消费；显式 `--model` 覆盖照常生效（不静默丢弃）。执行键 `apply`、`engine`/`parallelism` 由 spec-apply 消费，`verify` 由 spec-done 复用；四段共用同一映射文件与白名单。
+**编排适用性**：规划键恒适用——规划线、复算线、设计线、质疑线即具名 fresh 子代理（与执行侧同一 `subagent` 机制）；串行单线不消费；显式 `--model` 覆盖照常生效（不静默丢弃）。执行键 `apply`、`engine`/`parallelism` 由 spec-apply 消费，`verify` 由 spec-done 复用；四段共用同一映射文件与白名单。
 
 ### 派发显式化与压缩恢复（规划侧）
 
-- **派发必带路由**：任何规划子代理 SHALL 显式传 `provider=<provider>, model=<model>`（`--model` 覆盖 > 映射文件）；提示首行写 `路由键=<lineA|lineB|panel|design>` + 路由值与映射文件路径。省略 = 继承主会话模型（平台静默语义），属违规。
+- **派发必带路由**：任何规划子代理 SHALL 显式传 `provider=<provider>, model=<model>`（`--model` 覆盖 > 映射文件）；提示首行写 `路由键=<lineA|lineB|panel|design|challenge>` + 路由值与映射文件路径。省略 = 继承主会话模型（平台静默语义），属违规。
 - **子代理自证**：开工取系统提示 `powered by <模型> model` 与提示路由行比对；不一致 → 停手上行 `[上行][<change>][<线>][异] 路由漂移 expected=… actual=… / 阻塞：是`，回执首行 `ROUTE-MISMATCH`；提示缺路由行 → 按路由键读映射文件该键值再比对，仍无法判定则报告，不静默执行。
 - **压缩后重进**：先重读映射文件与 `--model` 覆盖再派发，不凭会话记忆。规划期不建路由快照（无派发台账、变更名可能未定）；权威仍是映射文件。
 

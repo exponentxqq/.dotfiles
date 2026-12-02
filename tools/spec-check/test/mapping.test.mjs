@@ -24,9 +24,9 @@ test('块状 + 内联 + fallback + 单行 vision', () => {
   assert.equal(parsed.parallelism, 4);
 });
 
-test('真实映射文件守卫：7 个键、路由形态与顶层键', () => {
+test('真实映射文件守卫：8 个键、路由形态与顶层键', () => {
   const parsed = loadMapping(defaultMappingPath());
-  assert.deepEqual([...parsed.models.keys()].sort(), ['apply', 'design', 'lineA', 'lineB', 'panel', 'verify', 'vision']);
+  assert.deepEqual([...parsed.models.keys()].sort(), ['apply', 'challenge', 'design', 'lineA', 'lineB', 'panel', 'verify', 'vision']);
   for (const [key, route] of parsed.models) {
     assert.match(route.provider, /^[\w.\-]+$/, `provider of ${key}`);
     assert.match(route.model, /^[\w.\-]+$/, `model of ${key}`);

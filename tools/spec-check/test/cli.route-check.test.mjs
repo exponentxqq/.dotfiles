@@ -18,7 +18,7 @@ test('route-check：默认静态核对 → ok-static，有界且含 AUTH uncheck
   assert.equal(result.code, 0);
   assert.match(result.stdout, /VERDICT ok-static/);
   assert.match(result.stdout, /!AUTH unchecked/);
-  assert.match(result.stdout, /mapping=7/);
+  assert.match(result.stdout, /mapping=8/);
   assert.match(result.stdout, /allowedModels=8/);
   assert.ok(result.stdout.trimEnd().split('\n').length <= 20);
 });
