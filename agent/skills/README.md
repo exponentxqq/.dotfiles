@@ -34,6 +34,7 @@ node $SKCTL doctor                            # 修复 ~/.agents/skills 链接�
 | `openspec-*` ×7（core 6 + verify `openspec-verify-change`）                               | 经 skctl 从 [Fission-AI/OpenSpec] `skills/<name>` 安装，git 源（commit `9111a765`），`skctl update` 升级 |
 | `dsh-plugin-writer`                                                                       | 自写（本目录 local symlink）                                                                             |
 | `ui-demo`                                                                                 | 自写（本目录 local symlink）                                                                             |
+| `frontend-design` | 外部（经 skctl 从 [anthropics/skills] `skills/frontend-design` 安装，git 源 commit `c82f95bc`，Apache 2.0，`skctl update` 升级） |
 
 ## 共享自检脚本
 
@@ -51,3 +52,4 @@ openspec skill 驱动 `openspec` CLI：dsh 容器已随镜像预装（`container
 宿主机未装，opencode 侧触发时 CLI 缺失会降级，需要时 `npm i -g @fission-ai/openspec`。
 
 [Fission-AI/OpenSpec]: https://github.com/Fission-AI/OpenSpec
+[anthropics/skills]: https://github.com/anthropics/skills

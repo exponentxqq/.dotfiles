@@ -13,6 +13,7 @@ description: Use when 需求涉及界面设计但没有 Figma、截图、原型�
 2. **未确认不得落实现**：用户对视觉与布局给出明确确认（或书面豁免）之前，禁止写业务实现代码、禁止落档；「你看着办」不是确认，恰是触发条件。
 3. **演示 ≠ 最终实现**：演示页顶部必须写明「界面演示，非最终实现」；演示通过不等于实现通过。
 4. **布局自带可读性**：删掉多余的标语、说明文字和次要标签。如果删完界面就看不懂，说明布局本身就有问题，直接重新设计。
+5. **视觉先有计划再落页**：写演示页前先加载 skill `frontend-design`，按其两遍法产出 token 设计计划并对照反 tell 清单自查，再套用骨架；美学取舍归 frontend-design，与演示契约冲突时以演示契约为准。细则见 [refs/design-wiring.md](refs/design-wiring.md)。
 
 ## 何时触发（判定）
 
@@ -122,4 +123,4 @@ chrome-shared MCP 不可用（`new_page` 报错或工具未接入）时按表降
 
 ## 按需读取
 
-写演示页之前读 [refs/html-recipe.md](refs/html-recipe.md)：自包含 HTML 骨架、L1/L2/L3 三套 section 模板、逐项元素清单、窄屏适配片段与自检命令卡。读入后与本文同等权威。
+写演示页之前先加载 skill `frontend-design` 并读 [refs/design-wiring.md](refs/design-wiring.md) 产出设计计划；再读 [refs/html-recipe.md](refs/html-recipe.md)：自包含 HTML 骨架、L1/L2/L3 三套 section 模板、逐项元素清单、窄屏适配片段与自检命令卡。读入后与本文同等权威。

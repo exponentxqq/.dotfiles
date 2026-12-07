@@ -63,6 +63,8 @@
 
 **阶段 1.75 判定行（本变更自身）**：**未触发**——C1 不成立（触达面全 markdown 文档/技能文件，无界面产出）；无 demos/ 目录，落档不含演示产物。
 
+**执行环境（衔接点决策，2026-12-07 用户确认）**：直用主工作区。布局：dotfiles 根仓（唯一触达仓，工件与 skill 文档同仓）主检出 @ master；装配：无需（纯 markdown 触达面，宿主侧 skill 文件编辑热载，无 link/重启）；创建于 2026-12-07
+
 ## 逐任务组实现要点（与 tasks.md 一一对应；命令级细节见 code-design.md ⑤）
 
 - **组 1（RED 基线 + design-wiring.md 新建）**：先跑 RED 基线（fresh 子代理，同提示 ≥3 次，A4 修正），断言回执不含 frontend-design、含默认 token 痕迹；再按五节契约新建 design-wiring.md（A3/A5 修正已并入契约）。

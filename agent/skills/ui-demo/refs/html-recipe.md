@@ -4,14 +4,15 @@
 >
 > **为何自包含**：chrome-shared 浏览器在 dsh 容器内，容器 `localhost` 是容器自己；http 资源在容器自检与宿主 `file://` 预览两头不可靠，故**单文件、零外部请求**。
 
-## 施工顺序（六步）
+## 施工顺序（七步）
 
 1. **定档**：按 `SKILL.md`『产出分级』判 L1/L2/L3；命中取最高档（L2/L3 同中按 L3）。
-2. **取骨架**：抄 §1 整页，只改变更名、档位、生成时间与标题。
-3. **填模板**：按档接 §2 模板，对照 §3 元素表——**缺项即不合格**。
-4. **删冗**：删掉多余的标语、说明文字和次要标签；删完就看不懂 = 布局本身有问题，回第 3 步重设计该区块，而不是把文案加回去（约束条与「示意数据」标注属演示机制，不删）。
-5. **窄屏**：保留骨架窄屏片段，390×844 下核对不横向滚动。
-6. **自检**：按 §6 四步卡跑一遍，零 error 再交确认。
+2. **设计计划**：先加载 skill `frontend-design`，按两遍法产出 token 计划（4–6 色 / 字体角色 / 布局与对齐 / 原则）并对照其反 tell 清单自查；细则见 [design-wiring.md](design-wiring.md)。计划定稿才取骨架。
+3. **取骨架**：抄 §1 整页，按设计计划覆盖 `:root` token 与 `body` 字体栈，再改变更名、档位、生成时间与标题。
+4. **填模板**：按档接 §2 模板，对照 §3 元素表——**缺项即不合格**。
+5. **删冗**：删掉多余的标语、说明文字和次要标签；删完就看不懂 = 布局本身有问题，回第 4 步重设计该区块，而不是把文案加回去（约束条与「示意数据」标注属演示机制，不删）。
+6. **窄屏**：保留骨架窄屏片段，390×844 下核对不横向滚动。
+7. **自检**：按 §6 四步卡跑一遍，零 error 再交确认。
 
 ## 1. 自包含骨架（可抄）
 
@@ -24,6 +25,7 @@
 <title>变更名 · L1 · 界面演示</title>
 <style>
   :root{
+    /* 默认 token 仅占位：按设计计划覆盖，勿照抄 */
     --brand:#2563eb; --accent:#0d9488; --danger:#dc2626; --ink:#111827; --ink2:#4b5563; --line:#e5e7eb; --bg:#f8fafc; --card:#fff;
     --fs1:22px; --fs2:16px; --fs3:13px; --sp:8px; --sp2:16px; --sp3:24px; --r:10px;
   }
@@ -78,7 +80,7 @@
     <div class="card"><h2>区域三 · 侧栏</h2><p class="muted">辅助信息与筛选位</p></div>
   </div>
   <h2>配色与基调</h2>
-  <div class="row">主色 #2563eb · 辅色 #0d9488 · 中性 #f8fafc→#111827 · 22/16/13 · 8/16/24 · 圆角 10</div>
+  <div class="row">主色 · 辅色 · 中性阶 · 字号台阶 · 间距 · 圆角：取自设计计划，写实际值</div>
   <h2>空态</h2>
   <div class="card"><p class="muted">图标位 + 一句引导 + 主按钮</p></div>
 </section>
@@ -97,15 +99,15 @@
 </section>
 ```
 
-### L3（2–3 个方向并列，每方向按 L2 深度）
+### L3（2–3 个方向并列，每方向独立设计计划，按 L2 深度）
 
 ```html
 <section id="l3">
   <h1>方向选择</h1>
   <p class="muted">先选方向，每方向按 L2 深度出小样。</p>
   <div class="dirs">
-    <article class="card"><h2>方向 A · 数据优先</h2><p class="muted">意图：一屏看尽指标。取舍：首屏密度高，窄屏需折叠。</p></article>
-    <article class="card"><h2>方向 B · 流程优先</h2><p class="muted">意图：按步骤引导。取舍：首屏信息少，需多一步。</p></article>
+    <article class="card" id="dir-a"><h2>方向 A · 数据优先</h2><p class="muted">意图：一屏看尽指标。取舍：首屏密度高，窄屏需折叠。</p></article>
+    <article class="card" id="dir-b"><h2>方向 B · 流程优先</h2><p class="muted">意图：按步骤引导。取舍：首屏信息少，需多一步。</p></article>
   </div>
 </section>
 ```
@@ -156,23 +158,10 @@
 4) close_page(pageId)  # 用完即关
 ```
 
-给用户一律给宿主路径（`/tmp` ≡ `/data/tmp`）；落档见 §7。MCP 不可用时按降级表并声明缺口：
+给用户一律给宿主路径（`/tmp` ≡ `/data/tmp`）；落档与预览路径见 SKILL.md『产物规范』，本文件不复述。MCP 不可用时按降级表并声明缺口：
 
 | 缺失 | 降级方式 | 证据缺口 |
 | --- | --- | --- |
 | chrome-shared MCP | 把宿主 `file:///data/tmp/…` 给用户，请其打开并截图回传 | UI 自检证据缺失 |
 
 降级结论须标注「未做渲染自检」，**不得**称通过。
-
-## 7. 路径与命名
-
-| 场景 | 路径 |
-| --- | --- |
-| spec-plan 1.75 生成期 | `/tmp/spec-flow/<change>/demos/<slug>.html` |
-| 宿主预览 | `file:///data/tmp/spec-flow/<change>/demos/<slug>.html` |
-| 落档 | `openspec/changes/<change>/demos/<slug>.html` |
-| `/plan` 场景 | `/tmp/ui-demos/<change>/<slug>.html`（易失即弃；宿主路径按 `/tmp` ≡ `/data/tmp` 换算） |
-
-`slug` 用 kebab-case；多档多文件加 `-l1/-l2/-l3`。截图不落库，HTML 落库。
-
-落档后预览：`file:///home/xuqinqin/develop/<repo>/` + 上表落档路径。

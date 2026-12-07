@@ -307,6 +307,10 @@ ui-demo SHALL 以目录 bundle `agent/skills/ui-demo/` 提供，frontmatter 恰�
 - 断言（基线应为失败）：回执**不含** `frontend-design`，且**含**六步顺序或 `#2563eb` / `system-ui` 默认 token 的痕迹。
 - 若基线已自发加载 frontend-design 并产出计划：**停手上浮**，不硬写接线；说明「失败未复现」并请 lead 决定是否继续。
 
+**实测（2026-12-07，组 1 RED 完成；tasks `## 1.` 口径）**：T1.1（L1/L2，apply-1-1，3 份采样 7506 B/56 行）`frontend-design` 零命中、默认 token 痕迹 7 处（采样 1 含「六步/#2563eb/system-ui」，采样 2/3 含「#2563eb/system-ui」）；T1.2（L3，apply-1-2，3 份采样 10050 B/98 行）三方向「无独立 token 计划」痕迹各 ≥1 处（合计 ≥3：主色各异 #E2695B/#7B5BD6/#2FA98C 系而色板/字号阶梯三方向共用，主会话复核读判属实）。停手条件未触发（失败未复现）。验证句按计数断言语义验收（R1，用户裁决 2026-12-07）；采样口径 = 单 fresh 子代理内同提示 ≥3 次（R2，lead 裁决）。**基线假设成立：现状 ui-demo 不自发产出设计计划。**
+
+**实测（2026-12-07，T2.1 完成；tasks `## 2.` = 本节 1.2 半）**：新建落盘 3597 码点（目标 3200–4500 内）；验证句 6 项过（H1 精确 / H2 恰 5 / 五节逐一命中 / 无绝对路径 / 预算），主会话全文复核 A1（§2 追溯路径）/A2（§3 作用域 + `#dir-a` 片段）/A3（§1 优先级链含既有 token 视同用户偏好）/A5（§4 范围界定）逐条落实；写作前已加载 writing-skills。偏差裁决：§3 片段用示意值 + 「按各方向计划替换」标注（lead 接受：逐字契约仅五节标题，与 §2 示例「只示范形状，不是默认色板」同口径）；§2 补「既有 token 先取为基线只补缺口」句（A3 意图内）。跨组依赖留待：L3 模板 `<article>` id 由 T4.1 补（A2 挂载点届时生效）。
+
 **1.2 新建 `agent/skills/ui-demo/refs/design-wiring.md`**
 
 - 按 ③3.2 的文件形状与五节契约写；五节内容必须覆盖 D1 的五要素，示例只示范形状、不设默认色板（如财务仪表盘：4–6 hex / 字体角色 / ASCII 布局 / 原则 / 复查删掉渐变 hero）。
@@ -325,6 +329,8 @@ node -e 'const n=[...require("fs").readFileSync("agent/skills/ui-demo/refs/desig
 ```
 
 ### 组 2：`SKILL.md` 最小接线（`## 2.`）
+
+**实测（2026-12-07，T3.1 完成；tasks `## 3.` = 本组）**：两 hunk 落盘（diff 复核逐字一致）——`:15` 后插第 5 条原则（178 码点）、按需读取行替换（117→203 码点，恰 +86）；frontmatter 前 4 行与 HEAD 逐字节相同（description 223 码点、键集 name,description）；终态 **5 830/6 000**（与触达面#1 预测完全一致）；c1=786<2 000。行号基线 `:15`/`:125` 平移为 `:16`/`:126`（任务书已声明按内容定位，非偏差）。
 
 **2.1 插入第 5 条核心原则**
 
@@ -345,6 +351,8 @@ node -e 'const fs=require("fs");const s=fs.readFileSync("agent/skills/ui-demo/SK
 ```
 
 ### 组 3：`html-recipe.md` 七步与回线（`## 3.`）
+
+**实测（2026-12-07，T4.1 完成；tasks `## 4.` = 本组）**：9 项断言全过（七步标题恰 1 / 六步归零 / `^[1-7]\. \*\*` 恰 7 / 回 3 归零 / 回 4 恰 1 / `§7` 归零 / L3 标题 / `id="dir-a"` / node 序断言）；**码点 6 799/7 000**（预估 6 880，落点更省）；七步逐字与 ③3.3 + A1 修正稿一致（第 3 步含「按设计计划覆盖 `:root` token 与 `body` 字体栈」）；`:root` 注记 A13 措辞在位（`:28`）、既有默认 token 一字未删；L3 模板 `<article class="card" id="dir-a"/id="dir-b">`（A2 实际 +20 码点 vs 预估 +22，预算达标）；L1 配色行改指示行（默认色值仅剩 `:root` 定义一处）；§7 整段删除、`:159`→`:161` 指针改「见 SKILL.md『产物规范』，本文件不复述」，文件以降级结论句收尾。
 
 **3.1 七步与编号顺延**
 
@@ -371,6 +379,8 @@ node -e 'const fs=require("fs");const s=fs.readFileSync("agent/skills/ui-demo/re
 
 ### 组 4：`agent/skills/README.md` 登记（`## 4.`）
 
+**实测（2026-12-07，T5.1 完成；tasks `## 5.` = 本组）**：diff 恰 +2 行（登记行逐字 + `[anthropics/skills]` 链接定义，无删除）；四项验证全过——`frontend-design` 恰 1、`c82f95bc` 恰 1、链接定义恰 1、node 容器 registry 实读含完整 commit `c82f95bc9d46711013adb11f692bcd915f559ce0`（来源 URL/subdir 与登记行一致，佐证 DD9 可追溯）；未运行 `skctl install`。
+
 **4.1 加行与链接定义**
 
 - `:36` 后插入 ③3.4 的行；`:53` 后加 `[anthropics/skills]` 链接定义。
@@ -388,6 +398,8 @@ cd /home/xuqinqin/develop/docker && ./run.sh node "node -p 'JSON.stringify(requi
 - 说明：dsh 容器内 `skctl list` 对宿主 store 不可见（既有部署事实），来源核对必须经 node 容器/宿主；不得据 dsh 空表判定未安装。
 
 ### 组 5：spec delta 落档与校验（`## 5.`）
+
+**实测（2026-12-07，T6.1 完成；tasks `## 6.` = 本组，复核型只读）**：7 项复核全过（主会话独立复跑一致）——scenario 计数恰 7（ADDED 4 + MODIFIED 3，无重名）；MODIFIED 3 scenario 名与主规格 `:105-122` 程序化比对完全相等（A6 双 refs 属预期文本差异，openspec 按名比对）；无 `## Purpose`；ADDED 255 / MODIFIED 356 码点与触达面#5 预测吻合；`validate --strict` exit 0 仅 valid 行；`--all --strict` **9 passed / 0 failed**（基线 8 + 本变更 1，无红项）。工作树 delta 与落档提交 c422718 一致（本次未改动）。
 
 **5.1 落档 delta 文件**
 
@@ -411,6 +423,13 @@ for n in '入口单次加载完整' '重参考按需读取' '判定表前置'; d
 ```
 
 ### 组 6：GREEN 验证与总闸（`## 6.`）
+
+**实测（2026-12-07，T7.1–T7.4 全完成；tasks `## 7.` = 本组）**：
+- **T7.1（L1/L2 采样）**：frontend-design **按名加载成功**（D3 未触发）；3 份采样四要素全过——frontend-design 计数 12、设计计划各含 6/6/5 个 hex ≥4、施工顺序七步、设计计划先于取骨架（行内位置 14<305/11<318/20<318）。
+- **T7.2（L3 采样）**：3 份采样 9 方向**三轴差异均 3/3**（配色/字体/布局各自独立，非只换主色；跨份亦非同模板换色）；提示禁 HTML 时 html-recipe 按需读取不触发（预期行为）。
+- **T7.3（L1 页样本）**：8 个骨架默认色零残留（`#2563eb` 等计数全 0）；`:root` 8 token 与 `body` 字体栈（CJK 前置 ≠ 骨架默认）与计划逐字一致；零外链、0 JS、9 985 B ≤100 000；chrome-shared 未接入子代理会话 → 按 ui-demo 降级表如实标注「未做渲染自检」（降级纪律 GREEN 侧生效证据）；lead 裁决：仅作 GREEN 比对样本不走确认门（tasks 7.3 验收句边界）。
+- **T7.4（机械总闸）**：三文件预算 5 830/6 000、6 799/7 000、3 597/7 000；git 预期集外 0 条（新增恰 design-wiring.md）；skill 会话加载正文含第 5 条原则逐字、无裁剪标记（symlink inode 同源）。
+- **RED↔GREEN 对照结论**：RED 基线（现状不自发产出设计计划、默认 token 痕迹 7 处、L3 共用色板）→ GREEN（接线后 frontend-design 加载、设计计划前置、七步顺序、token 按计划落页、L3 三轴独立）——**接线行为验证闭环成立**。
 
 **6.1 机械总闸**
 
