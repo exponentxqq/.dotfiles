@@ -1,6 +1,6 @@
 ---
 name: ui-demo
-description: Use when 需求涉及界面设计但没有 Figma、截图、原型图或其他设计稿，需要 AI 自行设计界面，且尚未开始写实现代码——要先产出界面演示供用户确认视觉与布局时。触发词：界面演示、UI demo、界面设计、页面设计、没有设计稿、Figma 缺失、原型图、改版、openspec explore/propose 的界面需求、spec-plan 阶段 1.75 的界面需求、/plan 规划界面。纯后端、CLI、配置或无视觉改动的任务不适用。
+description: Use when 需求涉及界面设计但没有 Figma、截图、原型图或其他设计稿，需要 AI 自行设计界面，且尚未开始写实现代码——要先产出界面演示供用户确认视觉与布局时。触发词：界面演示、UI demo、界面设计、页面设计、没有设计稿、Figma 缺失、原型图、改版、图表、数据可视化、仪表盘、openspec explore/propose 的界面需求、spec-plan 阶段 1.75 的界面需求、/plan 规划界面。纯后端、CLI、配置或无视觉改动的任务不适用。
 ---
 
 # 界面演示（ui-demo）
@@ -62,11 +62,11 @@ description: Use when 需求涉及界面设计但没有 Figma、截图、原型�
 
 **HTML 契约（可机械核对）**
 
-1. **单文件自包含**：样式内联 `<style>`，**零外部请求**（禁 CDN、禁 webfont 外链、禁 `<img src="http…">`）；图标用 inline SVG 或 Unicode。
+1. **单文件自包含**：样式内联 `<style>`，**零外部请求**（禁 CDN、禁 webfont 外链、禁 `<img src="http…">`）；图标用 inline SVG 或 Unicode。**图表页（含 ≥1 个图表）例外**：可引一个 ECharts CDN `<script src>`（`echarts@5.5.0`/jsdelivr，不加 SRI，须配 ≤5 行 `onerror` 离线占位），其余外链照禁。
 2. **禁 base64 大图**（单张 >20KB 一律用 CSS 形状/SVG 代替）；单文件 **≤100 000 字节**。
 3. `<meta name="viewport" content="width=device-width, initial-scale=1">`；桌面（≥1280px）与窄屏（≤480px）均不横向滚动。
 4. 顶部固定**演示约束条**（一个 `<header>`）：`变更名 · 分档 Lx · 生成时间 · 「界面演示，非最终实现」`。
-5. 交互用按钮 + 纯 CSS `:target`/`:checked`/`details` 或 ≤50 行内联 JS 切换**假状态**；不连后端、不发请求。
+5. 交互用按钮 + 纯 CSS `:target`/`:checked`/`details` 或 ≤50 行内联 JS 切换**假状态**；不连后端、不发请求。**图表页例外**：内联 JS ≤120 行，只许 ECharts option、离线占位与状态切换。
 6. 语义标签（`<header>/<main>/<section>/<button>`）与可读对比度（正文与背景 ≥ 4.5:1）。
 7. **假数据必须标注「示意数据」**（列表、图表、统计数字旁一句即可）。
 
@@ -89,13 +89,7 @@ description: Use when 需求涉及界面设计但没有 Figma、截图、原型�
 
 视口至少验两种：默认（1440×900 级）与 `resize_page(width=390, height=844)`；窄屏只截图核对，不 `emulate` 设备。多 tab / 多状态逐一切换各验一次。
 
-chrome-shared MCP 不可用（`new_page` 报错或工具未接入）时按表降级，并在确认留痕里声明证据缺口：
-
-| 缺失 | 降级方式 | 证据缺口 |
-| --- | --- | --- |
-| chrome-shared MCP | 如实告知用户「未做渲染自检」，给宿主 `file:///data/tmp/...` 路径请其自行打开并截图回传 | **UI 自检证据缺失** |
-
-降级结论必须标注**「未做渲染自检」**，不得宣称自检通过。截图属证据，落 `/tmp/spec-flow/<change>/` 或直接丢弃；**演示 HTML 落库、截图不落库**。
+chrome-shared MCP 不可用（`new_page` 报错或工具未接入）时按降级路径处理：如实告知用户「未做渲染自检」，给宿主 `file:///data/tmp/...` 路径请其自行打开并截图回传，留痕标注**UI 自检证据缺失**，不得宣称自检通过。截图属证据，落 `/tmp/spec-flow/<change>/` 或直接丢弃；**演示 HTML 落库、截图不落库**。
 
 自检通过后交用户，一次问清：`①确认，转入下一步　②要改：<具体点>　③降档/豁免（写明依据）`；未取得确认不得视为通过。
 
@@ -123,4 +117,4 @@ chrome-shared MCP 不可用（`new_page` 报错或工具未接入）时按表降
 
 ## 按需读取
 
-写演示页之前先加载 skill `frontend-design` 并读 [refs/design-wiring.md](refs/design-wiring.md) 产出设计计划；再读 [refs/html-recipe.md](refs/html-recipe.md)：自包含 HTML 骨架、L1/L2/L3 三套 section 模板、逐项元素清单、窄屏适配片段与自检命令卡。读入后与本文同等权威。
+写演示页之前先加载 skill `frontend-design` 并读 [refs/design-wiring.md](refs/design-wiring.md) 产出设计计划；再读 [refs/html-recipe.md](refs/html-recipe.md)：自包含 HTML 骨架、L1/L2/L3 三套 section 模板、逐项元素清单、窄屏适配片段与自检命令卡；**含图表时再读 [refs/chart-design.md](refs/chart-design.md)**。读入后与本文同等权威。

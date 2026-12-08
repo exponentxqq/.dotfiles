@@ -144,6 +144,7 @@
 - [ ] 图标用 inline SVG 或 Unicode 字符；装饰用 CSS 形状/SVG。
 - [ ] 不内联 base64 大图（>20KB 换 CSS/SVG）。
 - [ ] 不连后端：无 fetch/XHR/WebSocket/localStorage；状态切换用 `:target`/`:checked`/`details` 或 ≤50 行 JS。
+- [ ] **图表页例外（含 ≥1 个图表时）**：只允许一个 `<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js">`（不加 SRI、≤5 行 `onerror` 占位），内联 JS ≤120 行且只做 option/占位/切换；其余外链为 0。
 - [ ] 字体只用系统栈。
 - [ ] 语义标签（`header`/`main`/`section`/`button`）齐备，正文对比度 ≥4.5:1。
 - [ ] 单文件 ≤100 000 字节（`wc -c`）。

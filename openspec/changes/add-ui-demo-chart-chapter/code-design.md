@@ -528,6 +528,7 @@ D1 独立 refs 文件；D2 含 ≥1 图表即读；D3 核心 7 节；D4 统一 E
   4. `test "$(grep -c 'https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js' agent/skills/ui-demo/refs/chart-design.md)" -eq 2`（§4 条文 + 片段），且 `test "$(grep 'http' agent/skills/ui-demo/refs/chart-design.md | grep -vc 'https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js')" -eq 0`（全文无其他外链）
   5. `node -e 'const n=[...require("fs").readFileSync("agent/skills/ui-demo/refs/chart-design.md","utf8")].length;process.exit(n===5884?0:1)'`
   6. 七个 H2 逐一 `grep -q` 命中：`## 1. 触发与选型`、`## 2. 编码与刻度`、`## 3. 色板与可访问性`、`## 4. 实现（统一 ECharts CDN）`、`## 5. 状态与响应式`、`## 6. 图表计划与自检`、`## 7. 反模式清单`
+- **终形态（执行期实测 2026-12-08）**：任务 1.1 由 `apply-1-1`（opencode-go/deepseek-v4.1-flash，回执 ROUTE-ACK 一致）完成——自本文件 ③3.6 围栏原文 `sed -n '150,296p'` 重定向落档，与围栏原文 `cmp` 逐字节一致；主会话独立复跑验证句 exit=0。实测：H1=1、H2=7、表分隔行=5、blockquote=3、html 片段块=1、钉死 URL=2 且全文无其他外链、`/home/`=0、码点=5 884（断言 1–6 全绿；147 行/10 330 字节）。执行事实：新文件 umask 权限 `-rw-r--r--`（宿主 022）与兄弟文件 `-rw-------` 不同，git 归一 100644，不影响验收与入库，未额外 chmod；无 frontmatter、结尾单换行；零偏差、零待决。
 
 ### 组 2：入口接线与预算（`## 2.`，触达#2）
 
@@ -542,6 +543,7 @@ D1 独立 refs 文件；D2 含 ≥1 图表即读；D3 核心 7 节；D4 统一 E
      `node -e 'const fs=require("fs");const s=fs.readFileSync("agent/skills/ui-demo/SKILL.md","utf8");const n=[...s].length;const fm=s.match(/^---\n([\s\S]*?)\n---/)[1];const keys=[...fm.matchAll(/^([a-z-]+):/gm)].map(m=>m[1]);const c1=[...s.slice(0,s.indexOf("C1"))].length;const desc=s.split("\n").find(l=>l.startsWith("description: ")).slice(13);process.exit(n<=6000&&keys.join()==="name,description"&&c1<2000&&[...desc].length<=400?0:1)'`
   7. 终态复测：`node -e 'const n=[...require("fs").readFileSync("agent/skills/ui-demo/SKILL.md","utf8")].length;process.exit(n===5967?0:1)'`（若不为 5 967，先查逐字稿差异，不得直接放宽断言）
   8. 安全阀（仅在 7 失败且差异 >0 时启用）：合并 ③ 之外「预览」段三条为两条（预计 −54）→ 终态 ≈5 913；须另记决策。
+- **终形态（执行期实测 2026-12-08）**：任务 2.1 由 `apply-2-1`（opencode-go/deepseek-v4.1-flash，回执 ROUTE-ACK 一致）完成——五处替换均自本文件 ③3.1–3.4 围栏程序化抽取落盘、逐处 `cmp` 逐字节一致；主会话独立复跑验证句 exit=0。实测：码点=5 967（断言 1–8 全绿；120 行/11 273 字节、description 值 236、C1 前 799 < 2 000、frontmatter 恰 `name,description` 两键）；码点账 5 830 +56 −98 +13 +115 +51 = 5 967，断言 7 一次通过，安全阀未启用、无需另记决策。执行事实：② 之后按需读取行实际位于 `:120`（行号漂移与落档预期一致）；断言 5 第三子句 `按降级路径处理`=1（任务原文未列，执行侧补测通过）；写范围外零写入（组 1 产物 mtime 早于本任务）；零偏差、零待决。
 
 ### 组 3：零外链清单例外行（`## 3.`，触达#3）
 
@@ -551,6 +553,7 @@ D1 独立 refs 文件；D2 含 ≥1 图表即读；D3 核心 7 节；D4 统一 E
   2. `test "$(grep -c 'echarts@5.5.0' agent/skills/ui-demo/refs/html-recipe.md)" -eq 1`
   3. `node -e 'const n=[...require("fs").readFileSync("agent/skills/ui-demo/refs/html-recipe.md","utf8")].length;process.exit(n===6976?0:1)'`
   4. 三文件预算合闸：`node -e 'const fs=require("fs");const lim={"agent/skills/ui-demo/SKILL.md":6000,"agent/skills/ui-demo/refs/html-recipe.md":7000,"agent/skills/ui-demo/refs/chart-design.md":7000};let ok=true;for(const[p,l]of Object.entries(lim)){const n=[...fs.readFileSync(p,"utf8")].length;if(n>l){console.error(p,n);ok=false}}process.exit(ok?0:1)'`
+- **终形态（执行期实测 2026-12-08）**：任务 3.1 由 `apply-3-1`（opencode-go/deepseek-v4.1-flash，回执 ROUTE-ACK 一致）完成——插入行自本文件 ③3.5 围栏程序化抽取落盘、`cmp` 逐字一致；主会话独立复跑验证句 exit=0。实测：`图表页例外（含 ≥1 个图表时）`=1、`echarts@5.5.0`=1、码点=6 976（6 799 + 176 + 1 换行；167→168 行）；三文件预算合闸全绿（5 967/6 000、6 976/7 000、5 884/7 000，断言 4 exit=0）；diff 干净 +1 行，插入行位于 `:147`、紧邻「或 ≤50 行 JS」条。执行事实：插入点口径以 tasks.md 与 ③3.5（`:146` 后）为准——本段首行「`:142` 后插入」为 A14 已留痕的 ⑤↔tasks 措辞偏差（A1 修正在落档时并入 tasks 与 ③、⑤ 未同步），不影响执行结果；零偏差、零待决。
 
 ### 组 4：落档工件复核（`## 4.`，触达#4/#5；只读）
 
@@ -562,6 +565,7 @@ D1 独立 refs 文件；D2 含 ≥1 图表即读；D3 核心 7 节；D4 统一 E
   4. `openspec validate add-ui-demo-chart-chapter --strict` 退出码 0、输出无 `warning`
   5. `openspec validate --all --strict` → `Totals: 9 passed, 0 failed`
 - 4.2：只读复核四件套与两副本（`## Why` 50–1000、design 承载 ①–⑥ 含 writer 结论、tasks = ③3.8、两副本非空）；不写文件。
+- **终形态（执行期实测 2026-12-08）**：任务 4.1/4.2 由 `apply-4-1`/`apply-4-2`（opencode-go/deepseek-v4.1-flash，回执均 ROUTE-ACK 一致）同批并行完成，均零写入（specs/ 目录 git status 为空；四件套与两副本 `test -s` 全过）；主会话独立复跑验证句全绿。实测：scenario 计数=12（ADDED 5 + MODIFIED 4+3）、三正文 382/481/415 ≤500（任务码点口径与⑤断言 2 `.length` 口径在全 BMP 文本下等值、均 exit 0）、MODIFIED 七场景名逐一 `grep -c`=1、`openspec validate add-ui-demo-chart-chapter --strict` exit 0 且输出无 warning/error、`openspec validate --all --strict` → `Totals: 9 passed, 0 failed (9 items)`；proposal `## Why`=219 ∈[50,1000]；tasks 与 ③3.8 组划分一致（差异仅执行勾选态与 A1/A13 两处已记录校正）。留痕级备注（不阻断）：①③3.8 草案围栏未回填 A1（`:142`→`:146`）与 A13（git 基线）两处校正，tasks.md 为校正后权威、属 A14 已留痕的 ⑤↔tasks 措辞偏差族；②主会话核对时手抄场景名引入字符噪音得假 0（复跑即 1，工件无恙）→ 已记 R1 运行规则（tasks.md 附录）；③只读任务按「不写任何文件」约束以命令替换捕获退出码（未落盘日志），退出码原样读得、不属管道吞码；零偏差、零待决。
 
 ### 组 5：GREEN 行为微测与机械总闸（`## 5.`）
 
@@ -576,6 +580,7 @@ D1 独立 refs 文件；D2 含 ≥1 图表即读；D3 核心 7 节；D4 统一 E
   6. 若 1 或 2 不达：先排除「采样未先加载 skill `ui-demo`」这一情形，再结论「软接线未命中」，回组 2 调接线，不得宣称已接线（X4 残余风险显性化）。
   7. 版本唯一性：`grep -rl 'echarts@5\.5\.0' agent/skills/ui-demo | wc -l` = 3（SKILL.md、refs/html-recipe.md、refs/chart-design.md）。
 - 5.2 机械总闸：组 3 第 4 条预算合闸 + `opts` 结构断言 + `git -C /home/xuqinqin/develop/dotfiles status --short -- agent openspec` 白名单（`agent/skills/ui-demo/SKILL.md`、`agent/skills/ui-demo/refs/html-recipe.md`、`agent/skills/ui-demo/refs/chart-design.md`、`openspec/changes/add-ui-demo-chart-chapter/`）+ `git log --oneline -1` 未变（未 commit）+ 无 stash 记录。
+- **终形态（执行期实测 2026-12-08）**：任务 5.1 由 `apply-5-1`（回执 ROUTE-ACK 一致）完成——3 个只读采样子代理（`apply-5-1/sample-1..3`，均传 apply 路由 opencode-go/deepseek-v4.1-flash）以本段 5.1 逐字提示（155 码点）采样，3/3 返回；`green-baseline.md` 落盘（305 行/32 385 字节）。主会话独立复跑：chart-design=14、`echarts@5.5.0|jsdelivr`=8、`联网加载|onerror`=12、`120`=13、`ECharts`=10（五断言 exit 0），三份采样分段计数均各自达下限（A11 应对），末行读判「三份均无『用 Chart.js/手绘 SVG 画图表』的正面建议，判定通过」；断言 7 版本唯一性 = 3 文件（主会话组级补跑——派发 5.2 断言集遗漏该项，核对阶段补上）。任务 5.2 由 `apply-5-2`（回执 ROUTE-ACK 一致）完成——机械总闸 6 项断言全 0 退出码（预算合闸 + 精确值 5 967/6 976/5 884、frontmatter 两键/C1=799/description=236、⑤口径 git 白名单 6/6、`git log -1`=e681d61 未变、stash 空）；tasks.md 5.2 口径下 3 行变更目录文件不匹配、⑤口径全绿——属 A14 已留痕预期差异（执行期工件维护落变更目录，⑤命令级口径已含该前缀），两口径已分报。偏差级备注（不阻断）：①5.1/5.2 验证日志未落盘（写范围约束下以 stdout + 退出码断言替代，退出码原样读得、不属管道吞码）；②tasks.md 5.2 措辞「变更目录不应再现」与执行期工件维护事实不符，属 A14 族，本终形态与勾选留痕即为处置。**沉淀回流清单：空**（执行期未改动工作流仓文件——spec-\* skills、spec-check 工具零改动；唯一运行规则 R1 已入 tasks.md 附录）。
 
 ---
 
