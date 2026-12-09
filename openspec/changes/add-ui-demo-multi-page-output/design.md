@@ -81,6 +81,10 @@
 
 其余决策 D13–D20（bash+coreutils 选型、同 slug 互斥、坏样本语义、模拟落档副本、fail-closed token、D9 删除方向单文件、D10 清单常显、D11 `:has` 高亮）逐条见 `code-design.md` ④（含被否方案与反例）。
 
+执行环境（衔接点决策）：
+
+- 执行环境：直用主工作区。布局：dotfiles 根仓主检出（唯一触达仓，无 worktree）；装配：无（纯文档/脚本变更，无构建栈，无端口/数据库/入库配置错开）；装载指纹：ui-demo skill 经 `/home/docker/.agents/skills/ui-demo` 符号链接装载自主检出，改动即时生效、无需重启 profile（非导出符号类，无符号指纹项）；git 面：批次提交只 add 触达面白名单文件，零回归以 `base-git.diff` 基线断言；创建于 2026-12-08。
+
 ## 1.72 方案质疑结论（摘要；全文见 code-design.md 附录）
 
 - 攻击 16 条（翻案 1 / 修正 9 / 记录 6），覆盖 31 项；结论**部分修正**。

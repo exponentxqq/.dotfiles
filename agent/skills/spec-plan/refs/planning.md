@@ -74,7 +74,7 @@
    - 同组并行 ≤ 映射文件 `parallelism`（缺键按 3），超出则拆组；两引擎同受在线并发上限约束。
 3. **分歧点提问**：工件之间存在取舍、design 有多种方案、需求有歧义时，一次问清；不自行拍板。**阶段 1.7 设计线与 1.72 质疑线上浮的待决项并入此处**（见「附：代码设计环节（阶段 1.7）」与 [challenge.md](challenge.md) 的上浮接线），不新开通道。
 4. **校验（两段式）**：先机械断言两份落档材料已在变更目录——`test -f openspec/changes/<change>/code-design.md` 与 `test -f openspec/changes/<change>/diff-matrix.md`（串行 `decisions.md`），任一缺失回到第 1 步补复制（`openspec validate` 只认工件结构，不覆盖附加文件）；再跑 `openspec validate <change> --strict`，必须退出码 0 且无 error/warning。任一不通过则修工件重跑，**不得带病落档**。
-   - **界面演示产物断言（条件项）**：`code-design.md` 含「阶段 1.75 界面演示」附录时，`test -d openspec/changes/<change>/demos && test -n "$(ls -A openspec/changes/<change>/demos/)"` 退出码 0，且该目录随第 7 步一并 `git add`；未触发则跳过本行并在 `design.md` 决策记录留未触发判定。
+   - **界面演示产物断言（条件项）**：`code-design.md` 含「阶段 1.75 界面演示」附录时，`test -d openspec/changes/<change>/demos && test -n "$(ls -A openspec/changes/<change>/demos/)"` 退出码 0，且该目录随第 7 步一并 `git add`；未触发则跳过本行并在 `design.md` 决策记录留未触发判定；若 `demos/` 下存在子目录（页套），则 `test -f <子目录>/index.html` 退出码 0。
 5. **落档即停（规划边界）**：本阶段只产出规划工件，**不写项目代码、不在同一轮继续执行**。
 6. **展示摘要**：变更名、四件套与两份材料路径（`code-design.md`、`diff-matrix.md`/`decisions.md`）、**触达仓清单**（根仓工件/各代码子仓——执行侧执行环境决策与多仓分立提交的输入）、任务组数与条数、每组并行度、验证句样例、风险与未决项（含阶段 1.5 收敛中未答的决策项）。
 7. **落档工件单独提交一次**：只 `git add` 该变更目录 `openspec/changes/<change>`（含新建的 spec delta 与两份材料副本），提交信息 `docs(openspec): 落档 <change>`；目标仓库既有中文惯例时从惯例。

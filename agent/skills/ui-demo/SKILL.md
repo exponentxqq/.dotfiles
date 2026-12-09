@@ -44,6 +44,7 @@ description: Use when 需求涉及界面设计但没有 Figma、截图、原型�
 | **L3** | 视觉方向完全开放且用户未给偏好（无品牌/设计系统可依，或用户明说「你定」） | 2–3 个方向不同的方案（单文件内）：**以顶部 tab 切换为主，每方向独占视口宽**，每方案一句设计意图 + 取舍；并排缩略仅在用户显式要求一屏对比时使用；用户先选方向再细化到 L1/L2 |
 
 - **L2/L3 同时命中 → 按 L3 交付**：多方向并列，各方向按 L2 深度。
+- **页面数单列**：≥2 个独立页面（各有独立入口或路由）产出页套（每页一文件）；档按页判定、入口取套内最高档，同页状态与 L3 方向不计页数。细则见 [refs/page-set.md](refs/page-set.md)。
 - **不设数值化 checklist**：状态数、色数等数值只作「拿不准时向上取档」的提示，不作判据。
 - 各档逐项元素清单与三套 section 模板在 [refs/html-recipe.md](refs/html-recipe.md)，写页前读。
 
@@ -58,12 +59,12 @@ description: Use when 需求涉及界面设计但没有 Figma、截图、原型�
 | openspec explore（变更目录未建） | `/tmp/spec-flow/<change>/demos/<slug>.html` | 建 `openspec/changes/<change>/demos/` 后迁入，并告知最终位置 |
 | `/plan`（不经 openspec） | `/tmp/ui-demos/<change>/<slug>.html` | **不入库：即确认即弃** |
 
-`slug` = kebab-case、描述场景而非编号（`login-captcha-l1.html`、`dashboard-l3-directions.html`）；同变更多档用 `-l1/-l2/-l3` 后缀。
+`slug` = kebab-case、描述场景而非编号（`login-captcha-l1.html`、`dashboard-l3-directions.html`）；同变更多档用 `-l1/-l2/-l3` 后缀。多页页套：上表 `<slug>.html` 换成 `<slug>/index.html` + `<slug>/<page>.html`；L3×多页在套内按方向分子目录，方向选择阶段仍单文件。
 
 **HTML 契约（可机械核对）**
 
-1. **单文件自包含**：样式内联 `<style>`，**零外部请求**（禁 CDN、禁 webfont 外链、禁 `<img src="http…">`）；图标用 inline SVG 或 Unicode。**图表页（含 ≥1 个图表）例外**：可引一个 ECharts CDN `<script src>`（`echarts@5.5.0`/jsdelivr，不加 SRI，须配 ≤5 行 `onerror` 离线占位），其余外链照禁。
-2. **禁 base64 大图**（单张 >20KB 一律用 CSS 形状/SVG 代替）；单文件 **≤100 000 字节**。
+1. **逐文件自包含**：样式内联 `<style>`，**零外部请求**（禁 CDN、禁 webfont 外链、禁 `<img src="http…">`）；图标用 inline SVG 或 Unicode。**图表页（含 ≥1 个图表）例外**：可引一个 ECharts CDN `<script src>`（`echarts@5.5.0`/jsdelivr，不加 SRI，须配 ≤5 行 `onerror` 离线占位），其余外链照禁；套内相对链接与同目录 iframe 不计外链。
+2. **禁 base64 大图**（单张 >20KB 一律用 CSS 形状/SVG 代替）；每文件 **≤100 000 字节**。
 3. `<meta name="viewport" content="width=device-width, initial-scale=1">`；桌面（≥1280px）与窄屏（≤480px）均不横向滚动。
 4. 顶部固定**演示约束条**（一个 `<header>`）：`变更名 · 分档 Lx · 生成时间 · 「界面演示，非最终实现」`。
 5. 交互用按钮 + 纯 CSS `:target`/`:checked`/`details` 或 ≤50 行内联 JS 切换**假状态**；不连后端、不发请求。**图表页例外**：内联 JS ≤120 行，只许 ECharts option、离线占位与状态切换。
@@ -72,11 +73,8 @@ description: Use when 需求涉及界面设计但没有 Figma、截图、原型�
 
 **预览（file:// 直开）**
 
-- 容器内自检：`file:///tmp/spec-flow/<change>/demos/<slug>.html`
-- 宿主给用户：**`file:///data/tmp/spec-flow/<change>/demos/<slug>.html`**（容器 `/tmp` ≡ 宿主 `/data/tmp`）
-- `/plan` 场景：容器 `file:///tmp/ui-demos/<change>/<slug>.html`；宿主 `file:///data/tmp/ui-demos/<change>/<slug>.html`（即确认即弃）
-- 落档后：`file:///home/xuqinqin/develop/<repo>/openspec/changes/<change>/demos/<slug>.html`
-- nginx 统一入口（如 `ui-demos.localhost`）不在本能力内实现——只留扩展位：未来接入时上述路径约定不变。
+- 容器自检用生成期路径（`file:///tmp/...`）；宿主打开把 `/tmp` 换成 `/data/tmp`（容器 `/tmp` ≡ 宿主 `/data/tmp`）；单页用 `.../demos/<slug>.html`，页套用 `.../demos/<slug>/index.html`（入口即交付链接）；落档后三端同路径。
+- `/plan` 与落档后路径见上表；nginx 统一入口不在本能力内，仅留扩展位；截图与脚手架落 `demos/` 之外。
 
 ## 自检
 
@@ -87,7 +85,7 @@ description: Use when 需求涉及界面设计但没有 Figma、截图、原型�
 3. `list_console_messages(pageId)` —— 断言无 `error`、无 `Failed to load resource`（外链残留的硬信号）。
 4. `close_page(pageId)` —— 不留标签页给别人。
 
-视口至少验两种：默认（1440×900 级）与 `resize_page(width=390, height=844)`；窄屏只截图核对，不 `emulate` 设备。多 tab / 多状态逐一切换各验一次。
+视口至少验两种：默认（1440×900 级）与 `resize_page(width=390, height=844)`；窄屏只截图核对，不 `emulate` 设备。多 tab / 多状态逐一切换各验一次。页套先跑集级静态断言（链接互达 / 锚点 / token 一致 / 每文件体积），再逐页各验一次；控制台零 error 不能替代。
 
 chrome-shared MCP 不可用（`new_page` 报错或工具未接入）时按降级路径处理：如实告知用户「未做渲染自检」，给宿主 `file:///data/tmp/...` 路径请其自行打开并截图回传，留痕标注**UI 自检证据缺失**，不得宣称自检通过。截图属证据，落 `/tmp/spec-flow/<change>/` 或直接丢弃；**演示 HTML 落库、截图不落库**。
 
@@ -109,12 +107,10 @@ chrome-shared MCP 不可用（`new_page` 报错或工具未接入）时按降级
 | --- | --- | --- |
 | 先写实现，事后补演示 | 演示是确认工具；事后补等于先斩后奏，返工成本最高 | 命中判定即停手，先出演示再写实现 |
 | 把演示当最终实现 | 演示只确认视觉与布局，不含真实数据与后端逻辑 | 顶部写明「非最终实现」，确认后另行实现 |
-| 把 base64 大图内联 | 单页可达 MB 级，入库后永久留在 git 历史 | 大图用 CSS 形状/SVG 代替，单文件 ≤100 000 字节 |
-| 用 `localStorage`/fetch 造数据 | 演示须零外部请求、状态可复现；接接口或持久化会引入环境依赖与残留状态 | 假数据写死在页内，并标注「示意数据」 |
 | 不写分档 | 不分档就不知道出几屏、要不要多方向，确认会反复 | 先按 L1/L2/L3 判档，档位写进约束条 |
 | 未确认就落档或继续实现 | 硬 gate 的意义就是确认前置；未确认落档 = 契约锁死错误方向 | 三选一确认（确认 / 要改 / 降档或豁免）后才继续 |
 | 靠标语、说明文字、次要标签撑可读性 | 删掉这些文案就看不懂 = 可读性来自文案而非布局，用户确认的是文案不是布局 | 删掉多余文案；删完看不懂直接重新设计布局，不加回文案 |
 
 ## 按需读取
 
-写演示页之前先加载 skill `frontend-design` 并读 [refs/design-wiring.md](refs/design-wiring.md) 产出设计计划；再读 [refs/html-recipe.md](refs/html-recipe.md)：自包含 HTML 骨架、L1/L2/L3 三套 section 模板、逐项元素清单、窄屏适配片段与自检命令卡；**含图表时再读 [refs/chart-design.md](refs/chart-design.md)**。读入后与本文同等权威。
+写演示页之前先加载 skill `frontend-design` 并读 [refs/design-wiring.md](refs/design-wiring.md) 产出设计计划；再读 [refs/html-recipe.md](refs/html-recipe.md)：自包含 HTML 骨架、L1/L2/L3 三套 section 模板、逐项元素清单、窄屏适配片段与自检命令卡；**含图表时再读 [refs/chart-design.md](refs/chart-design.md)**；**多页面时再读 [refs/page-set.md](refs/page-set.md)**：页套判据、入口与对比台、命令卡、拼装指引。读入后与本文同等权威。
