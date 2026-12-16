@@ -17,3 +17,7 @@ path=(
   $path
 )
 export PATH
+
+# mioctl 代理环境（2026-06 手写在 ~/.zshenv 的行并入此处统一管理；
+# mioctl 只写 ~/.config/mioctl/proxy.env，从不碰 ~/.zshenv，无覆盖风险）
+[ -f ~/.config/mioctl/proxy.env ] && source ~/.config/mioctl/proxy.env
