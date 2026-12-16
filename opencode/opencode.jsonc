@@ -2,23 +2,19 @@
   "$schema": "https://opencode.ai/config.json",
   "model": "xiaomi-token-plan-cn/mimo-v2.5-pro",
   // 全局放行所有操作（V2 有序规则数组，等价于旧 V1 的 "permission": "allow"）
-  "permissions": [
-    { "action": "*", "resource": "*", "effect": "allow" },
-  ],
+  "permissions": [{ "action": "*", "resource": "*", "effect": "allow" }],
   // V2 中 temperature 不再挂在 agent 上（agent request.body 不会发给模型），
   // 正规途径是设在 provider 的 model 层或 model variant 层
   "providers": {
     "zhipuai-coding-plan": {
       "models": {
         // plan agent
-        "glm-5.3": {
+        "glm-5.4": {
           "body": { "temperature": 1.0 },
         },
         // vision agent 通过自定义 variant #t01 使用（与内置 #max 等推理档叠加，互不覆盖）
         "glm-5.3-flash": {
-          "variants": [
-            { "id": "t01", "body": { "temperature": 0.1 } },
-          ],
+          "variants": [{ "id": "t01", "body": { "temperature": 0.1 } }],
         },
       },
     },
