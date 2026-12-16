@@ -13,36 +13,36 @@
 models:
   # 高：规划三线与质疑线走套餐最新旗舰（质量锚点；原生支持读图，无需改道 vision）；设计线走其异家等价
   lineA:
-    provider: zcode-plan
+    provider: zai-coding-cn
     model: glm-5.4
     fallback: { provider: deepseek-official, model: deepseek-flash } # 异家兜底
   lineB:
-    provider: zcode-plan
+    provider: zai-coding-cn
     model: glm-5.4
     fallback: { provider: deepseek-official, model: deepseek-flash }
   panel:
-    provider: zcode-plan
+    provider: zai-coding-cn
     model: glm-5.4
     fallback: { provider: deepseek-official, model: deepseek-flash }
   design:
     provider: deepseek-official
     model: deepseek-flash
-    fallback: { provider: zcode-plan, model: glm-5.4 }
+    fallback: { provider: zai-coding-cn, model: glm-5.4 }
   challenge:
-    provider: zcode-plan
+    provider: zai-coding-cn
     model: glm-5.4
     fallback: { provider: deepseek-official, model: deepseek-flash } # 异家兜底
   apply:
     provider: opencode-go
     model: deepseek-v4.1-flash
     # fallback: { provider: opencode-go, model: deepseek-v4.1-flash }
-    fallback: { provider: zcode-plan, model: glm-5.3-flash }
+    fallback: { provider: zai-coding-cn, model: glm-5.3-flash }
   verify:
-    provider: zcode-plan
+    provider: zai-coding-cn
     model: glm-5.3-flash
     fallback: { provider: opencode-go, model: deepseek-v4.1-flash }
   # 视觉：套餐内最低成本的读图通道（纯文本路由需读图时改走此键）
-  vision: { provider: zcode-plan, model: glm-5.3-flash }
+  vision: { provider: zai-coding-cn, model: glm-5.3-flash }
 
 # 执行引擎偏好（可被 --engine 覆盖）：subagent | team
 engine: subagent
