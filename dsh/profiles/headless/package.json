@@ -2,7 +2,7 @@
   "name": "dsh-profile-headless",
   "private": true,
   "dependencies": {
-    "dsh-plugin-project-mcp": "github:exponentxqq/dsh-plugins#v1.1.1&path:plugins/project-mcp"
+    "dsh-plugin-project-mcp": "github:exponentxqq/dsh-plugins#v1.7.0&path:plugins/project-mcp"
   },
   "dsh": {
     "profile": {
