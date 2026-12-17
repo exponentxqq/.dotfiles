@@ -66,7 +66,7 @@
 | K3 | zavora doctor 的 clipboard 检查报 pbcopy ENOENT（疑似其 Linux 检查 bug） | 观察：实际 read/write_clipboard 工具未验证是否受影响 |
 | K4 | zavora 的 activate_window/activate_app 挂（传统 hyprctl dispatch + 0.57 selector 全形式失效，上游双重问题） | 用 click 窗口中心聚焦替代（C8） |
 | K5 | open_application 无法传文件参数；等窗口映射在 Hyprland 受限 | 用 `list_windows` 差集验证启动 |
-| K6 | 笔记本未装 `xwayland` 包：X 应用启动即退，zavora 探测 X 报 Authorization 噪音（stderr，不影响 Wayland 路径） | 如需 X 应用：`sudo pacman -S xwayland` + 重启 compositor；测试对象一律选 Wayland 原生应用 |
+| K6 | ~~笔记本缺 xwayland~~ **误判已纠正**：`xorg-xwayland` 已装且随 Hyprland 运行（display **:1**；`:0` 是 SDDM greeter 的，普通用户连不上）。spawn 图形/X 应用时 `DISPLAY=:1` 才对，连 `:0` 会报 "Authorization required"。真 X-only 应用：albert、steam、chipass；chrome/wechat 走 XWayland 兜底 | 无需动作；DISPLAY 一律 `:1`（已写入 MCP env） |
 | K7 | opencode 从 TTY 启动时 MCP 子进程缺桌面环境（zavora 读不到屏幕尺寸） | 已在 MCP env 兜底 `WAYLAND_DISPLAY`/`DISPLAY`/`XDG_RUNTIME_DIR`（opencode 重启生效） |
 
 ## 0.57 Lua 语法速查（skill 附注，经实测验证）

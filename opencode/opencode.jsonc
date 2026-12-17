@@ -85,10 +85,10 @@
         "environment": {
           "YDOTOOL_SOCKET": "/run/user/1000/.ydotool_socket",
           // 桌面环境兜底：opencode 从 TTY 启动时缺这些，zavora 读不到屏幕尺寸
-          // （从图形会话启动时同值幂等覆盖，无副作用）
+          // ⚠️ 用户会话 XWayland 在 :1（:0 是 SDDM greeter 的，普通用户连不上）
           "XDG_RUNTIME_DIR": "/run/user/1000",
           "WAYLAND_DISPLAY": "wayland-1",
-          "DISPLAY": ":0"
+          "DISPLAY": ":1"
         }
       },
     },
