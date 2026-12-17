@@ -296,3 +296,33 @@ hypr/machine.lua
 ## 附：阶段 1.75 界面演示（判定与确认）
 
 1.75 未触发：C1 不成立——本变更触达面为 Hyprland lua 配置 DSL、POSIX shell 安装脚本、jsonc 与 markdown 文档，不含任何页面/组件/弹窗/仪表盘/布局或视觉改版，命中 ui-demo 排除表第一行（纯后端/CLI/数据迁移/配置/脚本）。
+
+## 附：组段终形态（执行期维护，spec-apply；随批次提交入库）
+
+### 组1 配置改造（2026-12-17 完成，4/4 任务核对通过）
+
+实测事实与终形态：
+- `hypr/hyprland.lua` 实文件为多行对齐表 DSL 写法；design ③ 的紧凑单行 monitor 示意仅为契约形，落地沿用实文件风格（桌面分支 HDMI-A-1/DP-1 按多行对齐表写，值与契约一致）
+- touchpad 条件化实现形态：局部 `input` 表（kb_layout/follow_mouse/sensitivity 两机共用）+ `input.touchpad` 仅 macbook 挂载四键，仍单次 `hl.config({ input = input })` 下发（避免拆两次 hl.config 的 DSL 合并语义不确定；语义等同原单次调用）——1.1 回执偏差项，核对接受
+- `machine.lua` 生成步骤落位：link_config 软链之后、chmod 兜底之前；幂等输出 `skip  : <path> 已是最新 (<body>)` / `write : <path> (<body>)`（与 tasks 2.2 断言措辞一致）
+- 头注释机型号按 README「机型更正」改 13,3（核对发现 14,2 残留失实——README 明确记载 14,2 是 13" 2017 误记，本机实为 MacBookPro13,3；steer apply-1-1 同实例修复，复验过）
+- README「双机支持」章节落位：`## 组件与部署` 后、`## T1 固件` 前；T1 区间（`^## T1 固件`→`^## 其他硬件备注`，覆盖 T1/蓝牙/WiFi 三章）sha256 与 HEAD 等值断言通过（T1-intact）
+- 验收数据：4 任务验证句全过（T1.1 五句含 MacBook 原值 grep -F 循环 11 模式、is_macbook 计数 10；T1.2 六句含 machine.lua 忽略与 diff --check；T1.3 结构断言 + sha256 等值；T1.4 单行接入 + sh -n）；`git diff --check` 全程无输出
+- 路由核对：五轮派发/续话 ROUTE-ACK 均 deepseek-v4.1-flash，与快照 apply=opencode-go/deepseek-v4.1-flash 一致，派发参数 provider/model 齐备
+
+### 组2 本机部署与 A 首验（2026-12-17 完成，3/3 任务核对通过）
+
+实测事实与终形态：
+- 装包（用户执行 install.sh，desktop 分支）：共同+桌面 16 包全装（hyprland 0.57.2-4 等），笔记本专属 `vulkan-radeon/tlp/mbpfan` 未装（=3），`sddm/rtkit-daemon/upower` enabled×3、tlp/mbpfan 非 enabled×2——机型分支正反断言全过
+- 幂等：第二遍暴露 R2（`write_machine_lua` 的 grep 模式以 `--` 开头被解析为选项 → 每次重写）；apply-1-2 同实例修复（2 行加 `-e`）；沙盒两遍（write→skip）+ 第三遍端到端（run3：`all packages satisfied` + `skip  : ...machine.lua 已是最新`、grep 报错清零）双证
+- **A 首验成功（计划期最大风险解除）**：Hyprland 会话内 `hyprctl configerrors` 空输出——lua `io` 读 DMI 生效，A 档工作，未触发 B/C 兜底；监视器 `DP-1 HDMI-A-1`，HDMI-A-1 x:0,y:0,1920x1080,scale1（主左）、DP-1 x:1920,y:0（右）——1.72 修正 A1 的 DRM 名断言精确命中
+- SDDM：`/etc/sddm.conf*` 无 Session= 配置（grep exit 2，路径不存在）——默认会话零改动实证；`/usr/lib/sddm/sddm.conf.d/default.conf:6` Session= 空值、`:85 RememberLastSession=true`、`:91 ReuseSession=true`（内建记住上次会话，A5 README 表述依据）
+- journalctl --user -b 无 hyprland error/无法识别机型 输出
+
+### 组3 应用与冒烟（2026-12-17 完成，3/3 任务核对通过）
+
+实测事实与终形态：
+- 3.1 会话基础冒烟：SDDM 会话项并存（hyprland.desktop + i3.desktop）、五守护 exec-once 全起（waybar/mako/hyprpaper/hypridle/fcitx5）、`hypridle.conf` suspend 仅注释行；V4 口径修正（R3：hypridle 走配置自启动非 systemd unit）
+- 3.2 应用与交互冒烟：fcitx5 汉字 ✓、Chrome/JetBrains 窗口 ✓、fuzzel ✓、截图落盘 ✓（~/Pictures/Screenshots/20261217-095401.png + wl-copy + mako）、锁屏 ✓、音量降 ✓（40%→10% pactl 实证）/升 ✗ → 定位 R4 并修复（$mod+=，用户实测生效 10%→30%）、battery 无电池机零改动（waybar config 含 battery 模块，无 /sys/class/power_supply 数据自动隐藏，两机共用正确行为）、slack/feishu 缺装按「失败项记录不阻塞」处置、keyd 功能键重映射备注（R5）
+- 3.3 MacBook 静态回归：原值保全 grep 循环 11 模式过、diff 五 hunk 逐行过目（新增仅检测函数+条件壳+桌面分支+头注释，MacBook 原值仅缩进变化）、DMI 三桩（MacBookPro13,3→macbook / System Product Name→desktop / 空→desktop）全中、sh -n 过
+- 音量键修复落位：hyprland.lua 音量段最终形态为 `$mod+=` / `$mod+-` / `$mod+.` 三键（SHIFT+equal 死键删除），注释含 R4 说明

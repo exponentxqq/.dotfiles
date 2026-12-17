@@ -1,6 +1,6 @@
 # Hyprland 配置模块
 
-MacBook Pro 2016 15" (MacBookPro13,3, T1 芯片) 的 Hyprland / Wayland 桌面配置。
+MacBook Pro 2016 15" (MacBookPro13,3, T1 芯片) 与桌面机共用的 Hyprland / Wayland 桌面配置（单份 lua 配置按机型自适应，见「双机支持」）。
 
 > **机型更正**: 早期文档误记为 MacBookPro14,2 (那是 13" 2017 款)。本机为 15" + 双显卡
 > (Intel HD530 + AMD Polaris), 实为 **MacBookPro13,3** (15" 2016, A1707)。
@@ -10,9 +10,9 @@ MacBook Pro 2016 15" (MacBookPro13,3, T1 芯片) 的 Hyprland / Wayland 桌面�
 
 | 文件 | 部署位置 | 说明 |
 |---|---|---|
-| `hyprland.conf` | `~/.config/hypr/` | 主配置 (Retina 2x 缩放, `$mod`=Super/cmd⌘, vim 风格键位, 对齐 i3) |
+| `hyprland.lua` | `~/.config/hypr/` | 主配置 (单份配置按机型自适应加载; MacBook 内屏 2880x1800@60 scale 1.2, 桌面机双屏; `$mod`=Super/cmd⌘, vim 风格键位, 对齐 i3) |
 | `hyprlock.conf` | 同上 | 锁屏 (`Super+Ctrl+L`) |
-| `hypridle.conf` | 同上 | 5min 锁屏 / 6min 息屏 / 30min 挂起 |
+| `hypridle.conf` | 同上 | 5min 锁屏 / 6min 息屏（30min 自动挂起已禁用，见文件内注释） |
 | `hyprpaper.conf` | 同上 | 壁纸 (复用 `../i3/wallpaper/`) |
 | `waybar/` | `~/.config/waybar` | 状态栏 (Tokyo Night 配色, 输入法状态 `custom/fcitx`) |
 | `mako/` | `~/.config/mako` | 通知 |
@@ -24,6 +24,59 @@ MacBook Pro 2016 15" (MacBookPro13,3, T1 芯片) 的 Hyprland / Wayland 桌面�
 ```bash
 sh install.sh
 ```
+
+## 双机支持
+
+本模块支持两台机器：MacBook Pro 2016 15" 与桌面机（自组装主板）。`hyprland.lua` 单份配置按机型自适应加载，`hypr/install.sh` 按机型分支安装包与启用服务。
+
+### 两机型号与差异
+
+| 维度 | MacBook Pro 2016 15" (MacBookPro13,3) | 桌面机（自组装主板） |
+|---|---|---|
+| DMI `product_name` | `MacBookPro*`（本机 `MacBookPro13,3`） | `System Product Name` |
+| GPU | AMD Polaris（`vulkan-radeon`） | Intel UHD 630（`vulkan-intel`） |
+| 显示器 | 内建 `eDP-1` 2880x1800@60，scale 1.2 | 双屏：`HDMI-A-1`（0x0，主屏，左）+ `DP-1`（1920x0，右），均 preferred、scale 1 |
+| 输入 | 触摸板（四项）+ 三指横滑切工作区手势 + 亮度键 | 无（不配置触摸板/手势/亮度键） |
+| `XCURSOR_SIZE` | 24 | 不设置 |
+| 专属包 | `vulkan-radeon` `brightnessctl` `tlp` + AUR `mbpfan` | `vulkan-intel` |
+| 启用服务 | `sddm` `tlp` `mbpfan` `rtkit-daemon` `upower` | `sddm` `rtkit-daemon` `upower` |
+
+其余配置（键位、外观、动画、自启动、窗口规则）两机完全一致。
+
+### 机型识别（A→B→C 降级链）
+
+`hyprland.lua` 加载时按固定顺序识别机型，绝不静默默认机型：
+
+1. **A**：lua 运行时读 `/sys/class/dmi/id/product_name`，前缀 `MacBookPro` 判为 MacBook，否则桌面机。
+2. **B**：A 失败时 `dofile` `~/.config/hypr/machine.lua`（由 `hypr/install.sh` 按本机 DMI 预生成，仅含 `is_macbook` 布尔）。
+3. **C**：两者皆失败时显式 `error` 阻止加载，提示先执行 `sh hypr/install.sh`。
+
+### install.sh 机型分支
+
+`hypr/install.sh` 按 DMI `product_name` 前缀 `MacBookPro` 判定机型并分支：
+
+- 共同包两机都装（含 `upower`、`intel-media-driver` 等，详见脚本）
+- 专属包与服务按上表：MacBook 额外装 `vulkan-radeon` `brightnessctl` `tlp` + AUR `mbpfan`，启用 `sddm tlp mbpfan rtkit-daemon upower`；桌面机装 `vulkan-intel`，启用 `sddm rtkit-daemon upower`
+- AUR 仅 MacBook 执行（`mbpfan`）
+
+每次执行都会按本机 DMI 重新生成 `hypr/machine.lua`（已加入 `.gitignore`，不入库）。
+
+### SDDM 会话手选与 i3 回退
+
+- 安装后登录界面出现 **Hyprland** 会话项，需在会话菜单中手动选择进入
+- **SDDM 默认会话配置未改动**（不写 `/etc/sddm.conf*`）
+- SDDM 会记住上次所选会话：选过 Hyprland 后下次登录预选它；随时可在会话菜单切回 **i3**
+
+### 双屏拓扑（桌面机）
+
+- Hyprland 中的输出名是 DRM connector 名（如 `HDMI-A-1`、`DP-1`），不是 xrandr 的 X11 别名，以 `hyprctl monitors` 实测为准
+- 若左屏宽度变化（非 1920），需手改 `hyprland.lua` 桌面机分支中 `DP-1` 的 `position = "1920x0"`（一行），改为 `<左屏宽度>x0`
+
+### 新机部署
+
+- **新机先跑 `sh hypr/install.sh`**（在仓库根执行）：安装包、启用服务、软链配置，并按本机 DMI 重新生成 `hypr/machine.lua`
+- 跨机拷贝仓库时勿沿用他机的 `machine.lua`（B 档兜底数据不可跨机复用），必须在本机重新生成
+- 根 `install.sh` 已接入 hypr 部署，新机跑根安装脚本也会自动覆盖本模块
 
 ## T1 固件 (iBridge)
 

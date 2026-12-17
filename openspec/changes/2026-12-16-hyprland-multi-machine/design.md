@@ -95,6 +95,8 @@ return { is_macbook = false }
 | D11 | 根 install.sh 接入 hypr（用户 2026-12-17 裁定，采质疑线推荐） | 被否：不接入（设计线原推荐）——交互冲突论据不成立（根脚本已调 tool.sh/sudo 子脚本且无 set -e），新机一键部署会跳过 Hyprland |
 | D12 | 1.72 修正 A1-A3 并入：输出名 `HDMI-A-1`、`product=`（去 `;;` 语法错）、共同包补 `upower` | 被否：保留原设计——A1 会让 monitor 规则不命中（2C 断言必失败）；A2 照抄即 `sh -n` 不过；A3 enable 未装的包会报 unit 不存在 |
 
+- 执行环境：直用主工作区。隔离判据第 1 条命中（主工作区有 3 个无关脏文件 `dsh/profiles/web/*`）但被活系统部署特性否决——`~/.config/hypr` 软链指向仓内 `hypr/`、tasks 2.2/2.3 断言硬编码主检出路径，worktree 收尾删树会致已部署软链断裂；脏文件与触达面路径不相交，批次提交定向 add 不卷入（用户 2026-12-17 裁定）；创建于 2026-12-17
+
 **阶段 1.72 方案质疑结论**（详见 code-design.md 附录）：部分修正——7 攻击点（翻案 0/修正 4/记录 3），方向性决策全部幸存；修正级 A1-A3 已并入本设计，A4（根脚本接入）经用户裁定采接入方案；记录级 A5（SDDM RememberLastSession 说明进 README）、A6（组件表失实修正）、A7（machine.lua 跨机残留：README 强调新机先跑 install.sh）作为风险条目落 Risks。
 
 **阶段 1.75 界面演示判定**：未触发——C1 不成立（纯配置/脚本/文档变更，无界面产出），命中 ui-demo 排除表第一行（判定事实与留痕见 code-design.md 附录）。

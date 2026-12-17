@@ -1,20 +1,52 @@
 -- Hyprland 配置 (Lua, 0.57+)
--- 目标机器: MacBook Pro 2016 15" (MacBookPro14,2) - Intel HD530 + AMD Polaris
+-- 目标机器: MacBook Pro 2016 15" (MacBookPro13,3) / 桌面机 Intel UHD 630 (HDMI-A-1 + DP-1)
+-- 机型检测 detect_is_macbook(): A 读 DMI product_name -> B ~/.config/hypr/machine.lua -> C error() 上浮
 -- 由 hyprland.conf 迁移而来, 键位习惯参考仓库中 i3/config: $mod=Super(cmd⌘), vim 风格 hjkl, gaps 7/3
 
 local mod = "SUPER"
 
+local function detect_is_macbook()
+    local ok, f = pcall(function() return io.open("/sys/class/dmi/id/product_name", "r") end)
+    if ok and f then
+        local name = f:read("*l") or ""
+        f:close()
+        if #name > 0 then return name:match("^MacBookPro") ~= nil end
+    end
+    local home = "/home/xuqinqin"
+    pcall(function() home = os.getenv("HOME") or home end)
+    local ok2, m = pcall(dofile, home .. "/.config/hypr/machine.lua")
+    if ok2 and type(m) == "table" and type(m.is_macbook) == "boolean" then
+        return m.is_macbook
+    end
+    error("[hyprland.lua] 无法识别机型: io 读 DMI 失败且 machine.lua 不可用；请运行 hypr/install.sh 或上浮重议")
+end
+local is_macbook = detect_is_macbook()
+
 ------------------
 ---- 显示器 ----
 ------------------
--- Retina 2880x1800 缩放 1.2x; 如外接显示器在此追加:
---   hl.monitor({ output = "DP-1", mode = "preferred", position = "auto", scale = 1 })
-hl.monitor({
-    output   = "eDP-1",
-    mode     = "2880x1800@60",
-    position = "0x0",
-    scale    = 1.2,
-})
+-- 机型分支: MacBook 内屏 eDP-1 Retina 2880x1800 缩放 1.2x; 桌面机 HDMI-A-1 (左, 0x0) + DP-1 (右, 1920x0)
+if is_macbook then
+    hl.monitor({
+        output   = "eDP-1",
+        mode     = "2880x1800@60",
+        position = "0x0",
+        scale    = 1.2,
+    })
+else
+    hl.monitor({
+        output   = "HDMI-A-1",
+        mode     = "preferred",
+        position = "0x0",
+        scale    = 1,
+    })
+    hl.monitor({
+        output   = "DP-1",
+        mode     = "preferred",
+        position = "1920x0",
+        scale    = 1,
+    })
+end
 
 -----------------------------
 ---- 环境变量 (输入法等) ----
@@ -23,8 +55,10 @@ hl.env("GTK_IM_MODULE", "fcitx")
 hl.env("QT_IM_MODULE", "fcitx")
 hl.env("XMODIFIERS", "@im=fcitx")
 hl.env("SDL_IM_MODULE", "fcitx")
--- 2x 缩放下光标大小
-hl.env("XCURSOR_SIZE", "24")
+if is_macbook then
+    -- 2x 缩放下光标大小
+    hl.env("XCURSOR_SIZE", "24")
+end
 -- Electron 应用优先走 Wayland
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 
@@ -101,22 +135,27 @@ hl.animation({ leaf = "layers",     enabled = true, speed = 3, bezier = "default
 ---- 输入 ----
 ------------------
 -- Mac 键盘 (hid_apple): cmd⌘ -> Super, option⌥ -> Alt
+local input = {
+    kb_layout = "us",
+    follow_mouse = 1,
+    sensitivity = 0,
+}
+if is_macbook then
+    input.touchpad = {
+        natural_scroll = true,
+        tap_to_click = true,
+        clickfinger_behavior = true,
+        disable_while_typing = true,
+    }
+end
 hl.config({
-    input = {
-        kb_layout = "us",
-        follow_mouse = 1,
-        sensitivity = 0,
-        touchpad = {
-            natural_scroll = true,
-            tap_to_click = true,
-            clickfinger_behavior = true,
-            disable_while_typing = true,
-        },
-    },
+    input = input,
 })
 
--- 触摸板三指横滑切工作区
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+if is_macbook then
+    -- 触摸板三指横滑切工作区
+    hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+end
 
 -- grim 截图免密码提示
 hl.permission("/usr/(bin|local/bin)/grim", "screencopy", "allow")
@@ -189,18 +228,21 @@ hl.bind(mod .. " + SHIFT + C", hl.dsp.reload_config())                -- hyprctl
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())                         -- hyprctl dispatch exit
 hl.bind(mod .. " + CTRL + L", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"))
 
--- --- 音量备用键 (对齐 i3: $mod+Shift+= / - / . ; Touch Bar 黑屏时的主力音量键) ---
-hl.bind(mod .. " + SHIFT + equal", hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ +5%"))
-hl.bind(mod .. " + minus",         hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ -5%"))
-hl.bind(mod .. " + period",        hl.dsp.exec_cmd("pactl set-sink-mute @DEFAULT_SINK@ toggle"))
+-- --- 音量备用键 (对齐 i3: $mod+= / - / . ; Touch Bar 黑屏时的主力音量键) ---
+-- 注: Hyprland 0.57.2 对「SHIFT+符号键」的 bind 匹配失效 (super+shift+= 不触发), 故升音量用 $mod+=
+hl.bind(mod .. " + equal",  hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ +5%"))
+hl.bind(mod .. " + minus",  hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ -5%"))
+hl.bind(mod .. " + period", hl.dsp.exec_cmd("pactl set-sink-mute @DEFAULT_SINK@ toggle"))
 
 -- --- 音量/亮度 (Mac 键盘 F10-F12; locked=锁屏时生效, repeating=长按重复) ---
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ +10%"), { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ -10%"), { locked = true, repeating = true })
 hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("pactl set-sink-mute @DEFAULT_SINK@ toggle"),     { locked = true })
 hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("pactl set-source-mute @DEFAULT_SOURCE@ toggle"), { locked = true })
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { locked = true, repeating = true })
+if is_macbook then
+    hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+"), { locked = true, repeating = true })
+    hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { locked = true, repeating = true })
+end
 
 -- --- 截图 (替代 flameshot) ---
 hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.config/hypr/script/screenshot.sh region"))
