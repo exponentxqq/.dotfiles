@@ -11,7 +11,6 @@
         "dshmarket",
         "@zzerx/dsh-plugin-notes",
         "@linxin666/dsh-client-ui-task-board",
-        "dsh-better-input",
         "dsh-plugin-web-ux",
         "dsh-plugin-user-commands",
         "@tt-a1i/archify-dsh",
@@ -25,7 +24,8 @@
         "dsh-plugin-multi-root-workspace",
         "@deepseek-ai/dsh-client-ui-connectors",
         "@deepseek-ai/dsh-dingtalk",
-        "@deepseek-ai/dsh-experimental-voice-input-bundle"
+        "@deepseek-ai/dsh-experimental-voice-input-bundle",
+        "dsh-plugin-ai-polish"
       ]
     }
   },
@@ -36,8 +36,8 @@
     "@linxin666/dsh-client-ui-task-board": "0.4.27",
     "@tt-a1i/archify-dsh": "1.2.0",
     "@zzerx/dsh-plugin-notes": "^0.8.0",
-    "dsh-better-input": "0.2.6",
     "dsh-context": "^0.95.3",
+    "dsh-plugin-ai-polish": "github:exponentxqq/dsh-plugins#v1.8.0&path:plugins/ai-polish",
     "dsh-plugin-multi-root-workspace": "github:exponentxqq/dsh-plugins#v1.7.0&path:plugins/multi-root-workspace",
     "dsh-plugin-project-mcp": "github:exponentxqq/dsh-plugins#v1.7.0&path:plugins/project-mcp",
     "dsh-plugin-session-tool-toggle": "github:exponentxqq/dsh-plugins#v1.7.0&path:plugins/session-tool-toggle",
