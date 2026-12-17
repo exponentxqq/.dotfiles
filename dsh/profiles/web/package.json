@@ -22,12 +22,16 @@
         "dsh-plugin-session-tool-toggle",
         "dsh-plugin-workspace-config",
         "dsh-plugin-project-mcp",
-        "dsh-plugin-multi-root-workspace"
+        "dsh-plugin-multi-root-workspace",
+        "@deepseek-ai/dsh-client-ui-connectors",
+        "@deepseek-ai/dsh-dingtalk",
+        "@deepseek-ai/dsh-experimental-voice-input-bundle"
       ]
     }
   },
   "dependencies": {
     "@deepseek-ai/dsh-browser-use": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-dingtalk": "0.3.0-rc.2",
     "@deepseek-ai/dsh-experimental-browser-use-chrome-devtools-mcp": "0.3.0-rc.2",
     "@linxin666/dsh-client-ui-task-board": "0.4.27",
     "@tt-a1i/archify-dsh": "1.2.0",

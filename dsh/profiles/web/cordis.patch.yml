@@ -317,3 +317,10 @@
   config:
     provider: zcode-plan
     model: glm-5.3
+- id: speech-to-text
+  name: "@deepseek-ai/dsh-experimental-speech-to-text"
+  config:
+    autoOrder:
+      - deepseek-asr
+      - sensevoice-local
+    defaultProvider: deepseek-asr
