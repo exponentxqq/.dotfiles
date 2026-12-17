@@ -15,9 +15,15 @@ if [ -d ~/.config/kitty ]; then
 fi
 ln -s $BASEDIR/kitty ~/.config/kitty
 
+# flameshot 截图配置 (整目录软链; ini 已去 X11 legacy 模式, Hyprland/Wayland 走 portal)
+if [ -d ~/.config/flameshot ]; then
+  rm -rf ~/.config/flameshot
+fi
+ln -s $BASEDIR/flameshot ~/.config/flameshot
+
 sh $BASEDIR/../tool.sh tdrop
 
-sh $BASEDIR/../tool.sh shutter
+# ~/Documents/captures: flameshot 默认保存目录 (flameshot.ini 的 savePath)
 mkdir -p ~/Documents/captures
 
 sh $BASEDIR/../tool.sh albert

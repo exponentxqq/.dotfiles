@@ -26,5 +26,6 @@ if is_macbook then
     hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 end
 
--- grim 截图免密码提示
+-- 截图免权限确认: flameshot → portal-hyprland → 每次 shell 调 grim 抓屏 (screencopy 协议)
 hl.permission("/usr/(bin|local/bin)/grim", "screencopy", "allow")
+

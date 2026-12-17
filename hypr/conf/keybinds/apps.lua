@@ -37,9 +37,9 @@ if is_macbook then
     hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { locked = true, repeating = true })
 end
 
--- --- 截图 (替代 flameshot) ---
-hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.config/hypr/script/screenshot.sh region"))
-hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd("~/.config/hypr/script/screenshot.sh full"))
+-- --- 截图 (flameshot, 走 xdg-desktop-portal-hyprland; 旧 grim+slurp 脚本已退役) ---
+hl.bind(mod .. " + SHIFT + X", hl.dsp.exec_cmd("flameshot gui"))
+hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd("flameshot full"))
 
 -- --- 剪贴板历史 (i3 无对应; Super+C 已对齐 i3 留给 slack) ---
 hl.bind(mod .. " + SHIFT + V", hl.dsp.exec_cmd("~/.config/hypr/script/clipboard.sh"))

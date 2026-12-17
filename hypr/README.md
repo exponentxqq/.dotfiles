@@ -18,7 +18,7 @@ MacBook Pro 2016 15" (MacBookPro13,3, T1 芯片) 与桌面机共用的 Hyprland 
 | `waybar/` | `~/.config/waybar` | 状态栏 (Tokyo Night 配色, 输入法状态 `custom/fcitx`) |
 | `mako/` | `~/.config/mako` | 通知 |
 | `fuzzel/` | `~/.config/fuzzel` | 应用启动器 (`Super+D`) |
-| `script/` | (随主目录软链) | `screenshot.sh` 截图 / `restart-waybar.sh` 重启状态栏 / `clipboard.sh` 剪贴板历史 / `fcitx-status.sh` 输入法状态 / `disk-status.sh` 磁盘占用 (聚合全部分区) / `wifi-menu.sh` WiFi 菜单 (下拉终端已 lua 原生化, 旧 `dropterm.sh` 已删) |
+| `script/` | (随主目录软链) | `restart-waybar.sh` 重启状态栏 / `clipboard.sh` 剪贴板历史 / `fcitx-status.sh` 输入法状态 / `disk-status.sh` 磁盘占用 (聚合全部分区) / `wifi-menu.sh` WiFi 菜单 (截图: flameshot, `super+shift+X` 框选标注 / `super+shift+A` 全屏; grim/slurp 是 portal 截图依赖) |
 
 安装 (幂等, 自动备份旧配置):
 

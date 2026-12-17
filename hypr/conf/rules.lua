@@ -15,3 +15,10 @@ hl.window_rule({
     match = { class = "^(nm-connection-editor)$" },
     float = true,
 })
+
+-- flameshot 选区覆盖层: 浮动 (lua window_rule 不支持 suppressevent, float 为 wiki 推荐核心)
+hl.window_rule({
+    name  = "flameshot-overlay",
+    match = { class = '^(org\\.flameshot\\.Flameshot)$' },
+    float = true,
+})

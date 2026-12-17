@@ -39,6 +39,8 @@ macbook)
 esac
 
 # 1) 依赖包（官方仓库; kitty/mako/fuzzel 等; 字体含 JetBrainsMono Nerd Font; 末尾按机型追加）
+#    注意: grim/slurp 是 xdg-desktop-portal-hyprland Screenshot 的运行时硬依赖
+#    (portal 以 shell 方式调用 grim 抓屏, flameshot 截图链路必需), 不可卸载
 sh $BASEDIR/../tool.sh \
   hyprland waybar hyprlock hypridle hyprpaper fuzzel \
   grim slurp wl-clipboard cliphist mako kitty libnotify \
