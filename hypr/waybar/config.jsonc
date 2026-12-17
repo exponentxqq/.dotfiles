@@ -12,7 +12,7 @@
 
     "modules-left": ["hyprland/workspaces", "hyprland/submap"],
     "modules-center": ["hyprland/window"],
-    "modules-right": ["custom/fcitx", "tray", "pulseaudio", "bluetooth", "network", "cpu", "memory", "battery", "clock"],
+    "modules-right": ["custom/fcitx", "tray", "pulseaudio", "bluetooth", "network", "cpu", "memory", "disk", "battery", "clock"],
 
     "hyprland/workspaces": {
         "format": "{name}",
@@ -85,6 +85,14 @@
     "memory": {
         "format": "\uf0a0 {percentage}%",
         "interval": 10,
+        "on-click": "kitty -e btop"
+    },
+
+    "disk": {
+        "path": "/",
+        "format": "\uf0c7 {percentage_used}%",
+        "interval": 30,
+        "tooltip-format": "{path} 已用 {used} / {total} ({percentage_used}%)",
         "on-click": "kitty -e btop"
     },
 

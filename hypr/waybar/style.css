@@ -89,6 +89,7 @@ window#waybar.empty #window {
 #network,
 #cpu,
 #memory,
+#disk,
 #battery,
 #clock {
     padding: 0 8px;
@@ -126,6 +127,10 @@ window#waybar.empty #window {
 
 #memory {
     color: #9ece6a;
+}
+
+#disk {
+    color: #73daca;
 }
 
 #battery {
