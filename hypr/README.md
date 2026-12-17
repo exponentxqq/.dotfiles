@@ -10,14 +10,15 @@ MacBook Pro 2016 15" (MacBookPro13,3, T1 芯片) 与桌面机共用的 Hyprland 
 
 | 文件 | 部署位置 | 说明 |
 |---|---|---|
-| `hyprland.lua` | `~/.config/hypr/` | 主配置 (单份配置按机型自适应加载; MacBook 内屏 2880x1800@60 scale 1.2, 桌面机双屏; `$mod`=Super/cmd⌘, vim 风格键位, 对齐 i3) |
+| `hyprland.lua` | `~/.config/hypr/` | 主入口 (~20 行: 头注释 + 按序 `require` 各模块; 显式相对路径 `./conf/...`, reload 自动重载全部模块) |
+| `conf/` | (随主目录软链) | 配置模块: `common`(机型检测+共享变量) / `monitors` / `env` / `autostart` / `appearance`(外观+动画) / `input` / `dropterm`(下拉终端全套) / `rules`(窗口规则) + `keybinds/{apps,windows,groups,workspaces,submaps}` (键位按域分组) |
 | `hyprlock.conf` | 同上 | 锁屏 (`Super+Ctrl+L`) |
 | `hypridle.conf` | 同上 | 5min 锁屏 / 6min 息屏（30min 自动挂起已禁用，见文件内注释） |
 | `hyprpaper.conf` | 同上 | 壁纸 (复用 `../i3/wallpaper/`) |
 | `waybar/` | `~/.config/waybar` | 状态栏 (Tokyo Night 配色, 输入法状态 `custom/fcitx`) |
 | `mako/` | `~/.config/mako` | 通知 |
 | `fuzzel/` | `~/.config/fuzzel` | 应用启动器 (`Super+D`) |
-| `script/` | (随主目录软链) | `screenshot.sh` 截图 / `dropterm.sh` 下拉终端 / `restart-waybar.sh` 重启状态栏 / `clipboard.sh` 剪贴板历史 / `fcitx-status.sh` 输入法状态 / `wifi-menu.sh` WiFi 菜单 |
+| `script/` | (随主目录软链) | `screenshot.sh` 截图 / `restart-waybar.sh` 重启状态栏 / `clipboard.sh` 剪贴板历史 / `fcitx-status.sh` 输入法状态 / `wifi-menu.sh` WiFi 菜单 (下拉终端已 lua 原生化, 旧 `dropterm.sh` 已删) |
 
 安装 (幂等, 自动备份旧配置):
 
@@ -27,7 +28,7 @@ sh install.sh
 
 ## 双机支持
 
-本模块支持两台机器：MacBook Pro 2016 15" 与桌面机（自组装主板）。`hyprland.lua` 单份配置按机型自适应加载，`hypr/install.sh` 按机型分支安装包与启用服务。
+本模块支持两台机器：MacBook Pro 2016 15" 与桌面机（自组装主板）。`hyprland.lua` 主入口 + `conf/` 模块组成单份配置，按机型自适应加载，`hypr/install.sh` 按机型分支安装包与启用服务。
 
 ### 两机型号与差异
 
@@ -45,7 +46,7 @@ sh install.sh
 
 ### 机型识别（A→B→C 降级链）
 
-`hyprland.lua` 加载时按固定顺序识别机型，绝不静默默认机型：
+`conf/common.lua` 加载时按固定顺序识别机型，绝不静默默认机型：
 
 1. **A**：lua 运行时读 `/sys/class/dmi/id/product_name`，前缀 `MacBookPro` 判为 MacBook，否则桌面机。
 2. **B**：A 失败时 `dofile` `~/.config/hypr/machine.lua`（由 `hypr/install.sh` 按本机 DMI 预生成，仅含 `is_macbook` 布尔）。
@@ -70,7 +71,7 @@ sh install.sh
 ### 双屏拓扑（桌面机）
 
 - Hyprland 中的输出名是 DRM connector 名（如 `HDMI-A-1`、`DP-1`），不是 xrandr 的 X11 别名，以 `hyprctl monitors` 实测为准
-- 若左屏宽度变化（非 1920），需手改 `hyprland.lua` 桌面机分支中 `DP-1` 的 `position = "1920x0"`（一行），改为 `<左屏宽度>x0`
+- 若左屏宽度变化（非 1920），需手改 `conf/monitors.lua` 桌面机分支中 `DP-1` 的 `position = "1920x0"`（一行），改为 `<左屏宽度>x0`
 
 ### 新机部署
 
