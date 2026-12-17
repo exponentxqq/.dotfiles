@@ -76,6 +76,16 @@
           "DBX_WEB_URL": "http://localhost:4224",
         },
       },
+      "computer-use": {
+        "type": "local",
+        "command": [
+          "/home/xuqinqin/.local/bin/computer-use-mcp"
+        ],
+        "environment": {
+          "YDOTOOL_SOCKET": "/run/user/1000/.ydotool_socket",
+          "PATH": "/home/xuqinqin/.local/opt/cu-shim:/home/xuqinqin/.local/bin:/usr/local/bin:/usr/bin:/bin"
+        }
+      },
     },
   },
 }
