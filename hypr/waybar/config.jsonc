@@ -12,7 +12,7 @@
 
     "modules-left": ["hyprland/workspaces", "hyprland/submap"],
     "modules-center": ["hyprland/window"],
-    "modules-right": ["custom/fcitx", "tray", "pulseaudio", "bluetooth", "network", "cpu", "memory", "disk", "battery", "clock"],
+    "modules-right": ["custom/fcitx", "tray", "pulseaudio", "bluetooth", "network", "cpu", "memory", "custom/disk", "battery", "clock"],
 
     "hyprland/workspaces": {
         "format": "{name}",
@@ -88,11 +88,11 @@
         "on-click": "kitty -e btop"
     },
 
-    "disk": {
-        "path": "/",
-        "format": "\uf0c7 {percentage_used}%",
+    "custom/disk": {
+        "exec": "~/.config/hypr/script/disk-status.sh",
+        "return-type": "json",
         "interval": 30,
-        "tooltip-format": "{path} 已用 {used} / {total} ({percentage_used}%)",
+        "tooltip": true,
         "on-click": "kitty -e btop"
     },
 

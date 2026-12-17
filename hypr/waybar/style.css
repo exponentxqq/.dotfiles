@@ -89,7 +89,7 @@ window#waybar.empty #window {
 #network,
 #cpu,
 #memory,
-#disk,
+#custom-disk,
 #battery,
 #clock {
     padding: 0 8px;
@@ -129,8 +129,16 @@ window#waybar.empty #window {
     color: #9ece6a;
 }
 
-#disk {
+#custom-disk {
     color: #73daca;
+}
+
+#custom-disk.warning {
+    color: #e0af68;
+}
+
+#custom-disk.critical {
+    color: #f7768e;
 }
 
 #battery {
