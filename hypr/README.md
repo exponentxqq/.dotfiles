@@ -17,7 +17,8 @@ MacBook Pro 2016 15" (MacBookPro13,3, T1 芯片) 与桌面机共用的 Hyprland 
 | `hyprpaper.conf` | 同上 | 壁纸 (复用 `../i3/wallpaper/`) |
 | `waybar/` | `~/.config/waybar` | 状态栏 (Tokyo Night 配色, 输入法状态 `custom/fcitx`) |
 | `mako/` | `~/.config/mako` | 通知 |
-| `fuzzel/` | `~/.config/fuzzel` | 应用启动器 (`Super+D`) |
+| `fuzzel/` | `~/.config/fuzzel` | 应用启动器 (`Super+D`) + 四个脚本菜单的 dmenu 管道载体 |
+| albert | — (软件层, `software/install.sh` 装包) | 聚合工作台 (`Alt+Space`): 计算器/hash/datetime/obsidian/IDE项目/AUR 查包; autostart 自启 (Wayland 原生; 配置关 clientShadow/systemShadow, 否则窗口预留 80px shadow margin 而 Hyprland 无系统阴影服务, 表现为大内边距), 热键由 compositor 层绑定 (Wayland 下应用层全局键失效) |
 | `script/` | (随主目录软链) | `restart-waybar.sh` 重启状态栏 / `clipboard.sh` 剪贴板历史 / `fcitx-status.sh` 输入法状态 / `disk-status.sh` 磁盘占用 (聚合全部分区) / `wifi-menu.sh` WiFi 菜单 (截图: flameshot, `super+shift+X` 框选标注 / `super+shift+A` 全屏; grim/slurp 是 portal 截图依赖) |
 
 安装 (幂等, 自动备份旧配置):

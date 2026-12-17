@@ -7,6 +7,8 @@ local is_macbook = common.is_macbook
 -- --- 启动器 / 终端 ---
 hl.bind(mod .. " + RETURN", hl.dsp.exec_cmd("kitty"))
 hl.bind(mod .. " + D", hl.dsp.exec_cmd("fuzzel"))
+-- albert 聚合工作台 (i3 肌肉记忆; 插件: 计算器/hash/datetime/obsidian/IDE项目/AUR; fuzzel 专职启动器+脚本菜单管道)
+hl.bind("ALT + SPACE", hl.dsp.exec_cmd("albert toggle"))
 -- 重启状态栏 (对应 i3 的 $mod+b)
 hl.bind(mod .. " + B", hl.dsp.exec_cmd("~/.config/hypr/script/restart-waybar.sh"))
 
