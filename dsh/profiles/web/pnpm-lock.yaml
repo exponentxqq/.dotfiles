@@ -34,6 +34,9 @@ importers:
       '@zzerx/dsh-plugin-notes':
         specifier: ^0.8.0
         version: 0.8.0(@deepseek-ai/dsh-brand@0.3.0-rc.2)(@deepseek-ai/schemastery@3.20.1)
+      chrome-devtools-mcp:
+        specifier: 1.12.0
+        version: 1.12.0
       dsh-context:
         specifier: ^0.95.3
         version: 0.95.3(@deepseek-ai/schemastery@3.20.1)
