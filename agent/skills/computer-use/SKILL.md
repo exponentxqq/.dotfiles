@@ -13,12 +13,16 @@ description: Use when 需要操控 Linux 桌面（Hyprland/Wayland）——打�
 
 ## 环境事实（已固化，勿重复侦察）
 
-| 项 | 值 |
-| --- | --- |
-| 桌面 | Hyprland 0.57.2（Lua 配置/IPC），双屏拼接 **3840x1080**（左 HDMI-A-1 0-1920，右 DP-1 1920-3840），scale 1 |
-| MCP server | `computer-use`（stdio，`~/.local/bin/computer-use-mcp`），权限当前全局放行 |
-| 输入注入 | ydotool（socket `/run/user/1000/.ydotool_socket`，已配进 MCP env） |
-| 坐标校准 | `~/.local/opt/cu-shim/ydotool` 已修 ydotool 绝对坐标 **2x 映射 bug**（发 800,500 落 800,500，已验证） |
+> ⚠️ dotfiles 双机共用。开工先 `hyprctl monitors` 判别当前机器，坐标校准结论**不可跨机复用**。
+
+| 项 | 双屏机 | 笔记本 |
+| --- | --- | --- |
+| 桌面 | Hyprland 0.57.2（Lua 配置/IPC），双屏拼接 **3840x1080**（左 HDMI-A-1 0-1920，右 DP-1 1920-3840），scale 1 | Hyprland 0.57.2，单屏 eDP-1 **2880x1800 scale 1.2**（逻辑 2400x1500） |
+| MCP server | `computer-use`（stdio，`/usr/bin/npx -y @zavora-ai/computer-use-mcp@8.0.1`，权限全局放行）。⚠️ 必须宿主绝对路径：裸 `npx` 会被 `~/develop/docker/bin` 包装拉进容器，容器内无桌面访问 | 同左 |
+| 输入注入 | ydotool（socket `/run/user/1000/.ydotool_socket`，已配进 MCP env）。⚠️ click/key/type/scroll 的唯一后端，不可退役；`mouse_move` 已退役改走原生 | 同左 |
+| 坐标校准 | ~~cu-shim~~ 已退役（修 ydotool 绝对坐标 2x 映射，仅该机适用）。本机 ydotool 映射需实测：C1 三点对账（笔记本 scale 1.2，预期偏移模式不同于 2x） | 待实测 |
+
+**统一策略（双机通用）**：ydotool 注入坐标恒有**精确 2x 偏移**（两机实测一致，与 scale 无关；超界 clamp 至逻辑分辨率）——zavora `click`/`mouse_move` 传坐标前**一律 ÷2**。光标移动优先走原生 `hyprctl dispatch "hl.dsp.cursor.move({ x = N, y = N })"`（compositor 坐标系，无需 ÷2）。⚠️ v8 `click.coordinate` 必填，无「当前位置点击」模式。每步行动后用 `hyprctl cursorpos` / `list_windows` 对账（`effect: unverified` 不采信）。
 | 窗口枚举 | `hyprctl clients -j`（JSON：class/title/at/size/workspace/pid） |
 | 原生光标移动 | `hyprctl dispatch "hl.dsp.cursor.move({ x = N, y = N })"`（比 ydotool 更优，无映射问题） |
 | 主模型视觉 | ❌ 本模型不支持图像输入 → 需要看像素时**必须派 vision 子代理**（glm-5.3-flash） |
