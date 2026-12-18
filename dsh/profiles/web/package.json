@@ -37,7 +37,7 @@
     "@tt-a1i/archify-dsh": "1.2.0",
     "@zzerx/dsh-plugin-notes": "^0.8.0",
     "chrome-devtools-mcp": "1.12.0",
-    "dsh-context": "^0.95.3",
+    "dsh-context": "^0.97.0",
     "dsh-plugin-ai-polish": "github:exponentxqq/dsh-plugins#v1.8.0&path:plugins/ai-polish",
     "dsh-plugin-multi-root-workspace": "github:exponentxqq/dsh-plugins#v1.7.0&path:plugins/multi-root-workspace",
     "dsh-plugin-project-mcp": "github:exponentxqq/dsh-plugins#v1.7.0&path:plugins/project-mcp",
@@ -46,19 +46,16 @@
     "dsh-plugin-web-ux": "github:exponentxqq/dsh-plugins#v1.7.0&path:plugins/web-ux",
     "dsh-plugin-workspace-config": "github:exponentxqq/dsh-plugins#v1.7.0&path:plugins/workspace-config",
     "dsh-plugin-zcode-plan": "github:exponentxqq/dsh-plugins#v1.7.0&path:plugins/zcode-plan",
-    "dsh-plugins": "github:exponentxqq/dsh-plugins#v1.7.0",
-    "dsh-pocket": "^2.12.0",
+    "dsh-plugins": "github:exponentxqq/dsh-plugins#c937587fc58e720d7be69bf3ba4b06467784109a",
+    "dsh-pocket": "^2.13.4",
     "dsh-prompt-history": "^1.13.4",
-    "dsh-remote": "1.6.10",
-    "dsh-rewind-plugin": "^0.28.0",
-    "dshmarket": "^1.88.3"
+    "dsh-remote": "2.0.0",
+    "dsh-rewind-plugin": "^0.28.1",
+    "dshmarket": "^1.88.4"
   },
   "pnpm": {
     "overrides": {
       "chrome-devtools-mcp": "1.12.0"
-    },
-    "patchedDependencies": {
-      "dsh-pocket@2.12.0": "patches/dsh-pocket@2.12.0.patch"
     }
   }
 }
