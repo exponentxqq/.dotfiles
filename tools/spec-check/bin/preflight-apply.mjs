@@ -8,7 +8,7 @@ import { findChange, listChanges } from '../lib/openspec.mjs';
 import { findSkillsRoots } from '../lib/skills.mjs';
 import { currentGroupLines, readChange } from '../lib/artifacts.mjs';
 import { readRegistry } from '../lib/registry.mjs';
-import { deriveSnapshotRoutes, readSnapshot, snapshotPathFor, writeSnapshot } from '../lib/snapshot.mjs';
+import { deriveSnapshotRoutes, describeApplyRoutes, readSnapshot, snapshotPathFor, writeSnapshot } from '../lib/snapshot.mjs';
 import { loadMapping } from '../lib/mapping.mjs';
 import { loadWhitelist, whitelistRoutes } from '../lib/whitelist.mjs';
 
@@ -18,7 +18,7 @@ const USAGE = `用法：preflight-apply.mjs --change <变更名> [选项]
   --repo <目录>          运行 openspec 的目录（默认当前目录）
   --write-snapshot       生成/刷新 /tmp/spec-flow/<change>/routing.md（默认只读）
   --snapshot <路径>      指定快照路径（只读时有则核对，写入时作为目标）
-  --model <键>=<provider>/<模型>  派生快照时的主路由覆盖（可重复，仅 apply/vision/verify 有意义）
+  --model <键>=<provider>/<模型>  派生快照时的主路由覆盖（可重复，仅 apply/vision/verify 有意义；apply 为池形态时整池扁平为单路由（写扁平快照）；vision/verify 覆盖主路由）
   --help                 显示本帮助
 
 退出码 0 通过 / 1 确定问题 / 2 无法评估。详见 tools/spec-check/README.md。`;
@@ -164,6 +164,7 @@ await main(async () => {
       engine: mapping.engine,
       parallelism: mapping.parallelism,
       source: overrides.size > 0 ? '--model' : 'mapping',
+      overrides,
     });
     const allowed = whitelistRoutes(loadWhitelist());
     for (const [key, value] of Object.entries(routes)) {
@@ -180,7 +181,7 @@ await main(async () => {
       report.problem('SNAPSHOT', snapshot.problems[0]);
       return finish('unchecked', 2);
     } else {
-      report.line(`snapshot=present stage=${snapshot.meta.stage ?? '?'} apply=${snapshot.routes.get('apply') ?? '?'} verify=${snapshot.routes.get('verify') ?? '?'}`);
+      report.line(`snapshot=present stage=${snapshot.meta.stage ?? '?'} apply=${describeApplyRoutes(snapshot.routes)} verify=${snapshot.routes.get('verify') ?? '?'}`);
     }
   }
 

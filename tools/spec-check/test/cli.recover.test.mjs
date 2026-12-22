@@ -2,10 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { defaultMappingPath, loadMapping } from '../lib/mapping.mjs';
+import { deriveSnapshotRoutes } from '../lib/snapshot.mjs';
 import { makeChange, makeProject, rmrf, runBin, tasksDoc } from './helpers.mjs';
 
 const checkedGroup = (n, title) => ({ n, title, tasks: [{ id: `${n}.1`, text: '任务；验证：true', checked: true }] });
 const pendingGroup = (n, title) => ({ n, title, tasks: [{ id: `${n}.1`, text: '任务；验证：true' }] });
+const expectedRoutes = deriveSnapshotRoutes(loadMapping(defaultMappingPath()));
+const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 let seq = 0;
 function changeName(prefix) {
@@ -129,16 +133,59 @@ test('recover：SEGMENT=plan 时 --write-snapshot 拒绝；apply 时写快照并
     assert.match(first.stdout, /snapshot=written/);
     const file = path.join('/tmp/spec-flow', applying, 'routing.md');
     assert.equal(fs.existsSync(file), true);
-    assert.match(fs.readFileSync(file, 'utf8'), /- apply=opencode-go\/deepseek-v4\.1-flash/m);
+    const firstText = fs.readFileSync(file, 'utf8');
+    for (const key of [
+      'apply_light',
+      'apply_light_fallback',
+      'apply_standard',
+      'apply_standard_fallback',
+      'apply_heavy',
+      'apply_heavy_fallback',
+      'vision',
+      'verify',
+    ]) {
+      assert.match(firstText, new RegExp(`^- ${key}=${esc(expectedRoutes[key])}$`, 'm'), key);
+    }
+    assert.doesNotMatch(firstText, /^- apply=/m);
+
+    const readOnly = runBin('recover', ['--change', applying, '--repo', project], { cwd: project });
+    assert.equal(readOnly.code, 0);
+    assert.match(readOnly.stdout, /snapshot=present stage=apply apply=pool\(light,standard,heavy\) verify=/);
 
     const second = runBin('recover', ['--change', applying, '--repo', project, '--write-snapshot', '--model', 'apply=zai/glm-5.3-flash'], { cwd: project });
     assert.equal(second.code, 0);
     const text = fs.readFileSync(file, 'utf8');
-    assert.match(text, /- apply=zai\/glm-5\.3-flash/m);
-    assert.match(text, /- history=.*apply opencode-go\/deepseek-v4\.1-flash -> zai\/glm-5\.3-flash/);
+    assert.match(text, /^- apply=zai\/glm-5\.3-flash$/m);
+    assert.match(text, /^- apply_fallback=none$/m);
+    assert.doesNotMatch(text, /^- apply_(light|standard|heavy)(_fallback)?=/m);
+    assert.match(text, /- history=.* form pool -> flat$/m);
+    assert.match(text, /source=--model/);
+    assert.match(text, /overrides=apply/);
   } finally {
     rmrf(project);
     for (const change of changes) rmrf(path.join('/tmp/spec-flow', change));
+  }
+});
+
+test('recover：只读模式摘要池形态 apply=pool(light,standard,heavy)', () => {
+  const project = makeProject();
+  const applying = changeName('recover-pool-summary');
+  try {
+    makeChange(project, applying, { tasks: tasksDoc([pendingGroup(1, '组')]) });
+    const written = runBin('recover', ['--change', applying, '--repo', project, '--write-snapshot'], { cwd: project });
+    assert.equal(written.code, 0);
+    assert.match(written.stdout, /snapshot=written/);
+
+    const result = runBin('recover', ['--change', applying, '--repo', project], { cwd: project });
+    assert.equal(result.code, 0);
+    assert.match(result.stdout, /SEGMENT=apply/);
+    assert.match(result.stdout, /snapshot=present stage=apply apply=pool\(light,standard,heavy\) verify=/);
+    assert.match(result.stdout, /VERDICT apply/);
+    assert.ok(result.stdout.trimEnd().split('\n').length <= 35);
+    assert.ok(Buffer.byteLength(result.stdout) <= 6000);
+  } finally {
+    rmrf(project);
+    rmrf(path.join('/tmp/spec-flow', applying));
   }
 });
 

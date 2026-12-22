@@ -2,10 +2,17 @@
 // 并在提供会话授权面时 ⊆ 授权面；另做读图能力判定（profile 显式 input 优先，其次 pi-ai 数据）。
 import fs from 'node:fs';
 import path from 'node:path';
+import { configuredTiers, isPoolRoute } from './mapping.mjs';
 
 export const SNAPSHOT_KEY_TO_ROUTE = Object.freeze({
   apply: 'apply',
   apply_fallback: 'apply.fallback',
+  apply_light: 'apply.light',
+  apply_light_fallback: 'apply.light.fallback',
+  apply_standard: 'apply.standard',
+  apply_standard_fallback: 'apply.standard.fallback',
+  apply_heavy: 'apply.heavy',
+  apply_heavy_fallback: 'apply.heavy.fallback',
   vision: 'vision',
   verify: 'verify',
 });
@@ -20,7 +27,8 @@ export function routeString(value) {
 /**
  * 路由候选：有快照时，快照覆盖的键以快照为派发事实（source=snapshot），
  * 其余键仍按映射 + --model 覆盖；快照未覆盖的 fallback 继续按映射核对。
- * @param {Map<string,{provider:string,model:string,fallback:object|null}>} mapping
+ * 池映射逐档展开 primary/fallback；`--model apply=` 整池扁平只产单条 apply（无 fallback）。
+ * @param {Map<string,{provider:string,model:string,fallback:object|null}|{pool:Record<string,{provider:string,model:string,fallback:object|null}>}>} mapping
  */
 export function buildRouteItems({ mapping, overrides = new Map(), snapshot = null }) {
   const items = [];
@@ -46,6 +54,46 @@ export function buildRouteItems({ mapping, overrides = new Map(), snapshot = nul
 
   for (const [key, route] of mapping) {
     const override = overrides.get(key);
+    if (isPoolRoute(route)) {
+      if (override) {
+        if (!covered.has(key)) {
+          items.push({
+            key,
+            kind: 'primary',
+            route: override,
+            source: '--model',
+            canonical: key,
+          });
+        }
+        continue;
+      }
+      for (const tier of configuredTiers(route)) {
+        const tierRoute = route.pool[tier];
+        const primaryCanonical = `${key}.${tier}`;
+        if (!covered.has(primaryCanonical)) {
+          items.push({
+            key: primaryCanonical,
+            kind: 'primary',
+            route: tierRoute,
+            source: 'mapping',
+            canonical: primaryCanonical,
+            tier,
+          });
+        }
+        const fallbackCanonical = `${primaryCanonical}.fallback`;
+        if (tierRoute.fallback && !covered.has(fallbackCanonical)) {
+          items.push({
+            key: fallbackCanonical,
+            kind: 'fallback',
+            route: tierRoute.fallback,
+            source: 'mapping',
+            canonical: fallbackCanonical,
+            tier,
+          });
+        }
+      }
+      continue;
+    }
     const primary = override ?? route;
     if (!covered.has(key)) {
       items.push({

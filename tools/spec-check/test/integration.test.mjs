@@ -50,12 +50,17 @@ test('集成：独立 openspec 项目按四技能顺序跑六条命令', () => {
     assert.match(apply.stdout, /GROUP 1 批次组 1/);
     assert.match(apply.stdout, /TASK 1\.1 /);
     assert.equal(fs.existsSync(snapshotPath), true);
+    const snapshotText = fs.readFileSync(snapshotPath, 'utf8');
+    assert.match(snapshotText, /^- apply_light=/m);
+    assert.match(snapshotText, /^- apply_standard=/m);
+    assert.match(snapshotText, /^- apply_heavy=/m);
+    assert.doesNotMatch(snapshotText, /^- apply=/m);
 
     // 4) 写后校验快照
     const routeSnapshot = runBin('route-check', ['--snapshot', snapshotPath], { cwd: project, env });
     assert.equal(routeSnapshot.code, 0);
     assert.match(routeSnapshot.stdout, /VERDICT ok-static/);
-    assert.match(routeSnapshot.stdout, /covered=4/);
+    assert.match(routeSnapshot.stdout, /snapshot=.*stage=apply covered=8/);
 
     // 5) 恢复：判段 + 当前组 + 有界输出
     const recover = runBin('recover', ['--change', change, '--repo', project], { cwd: project, env });

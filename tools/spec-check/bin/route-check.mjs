@@ -4,19 +4,25 @@
 import fs from 'node:fs';
 import { ArgsError, parseArgs, parseModelOverride } from '../lib/args.mjs';
 import { Report, main } from '../lib/report.mjs';
-import { defaultMappingPath, defaultProfilePath, loadMapping } from '../lib/mapping.mjs';
+import {
+  configuredTiers,
+  defaultMappingPath,
+  defaultProfilePath,
+  isPoolRoute,
+  loadMapping,
+} from '../lib/mapping.mjs';
 import { loadWhitelist, whitelistRoutes } from '../lib/whitelist.mjs';
 import { buildRouteItems, checkRoutes, imageCapability, parseAuthorizedSurface, routeString } from '../lib/routes.mjs';
 import { readSnapshot } from '../lib/snapshot.mjs';
 
 const USAGE = `用法：route-check.mjs [选项]
 
-  --print-providers             列出映射涉及的 provider（供 list_subagent_models 逐 provider 核对）
+  --print-providers             列出映射涉及的 provider（供 list_subagent_models 逐 provider 核对；池映射含 apply.<档>）
   --authorized-stdin            从标准输入读会话授权面；每行 provider=<id> model=<id>
   --no-authorized               显式声明授权面不可用：只做静态核对，VERDICT ok-static
   --snapshot <路径>             核对 /tmp/spec-flow/<change>/routing.md 中的路由
-  --image-key <键>              报告该键路由的读图能力（如 vision）
-  --model <键>=<provider>/<模型>  覆盖主路由（可重复）
+  --image-key <键>              报告该键路由的读图能力（如 vision；池档用 apply.<档>）
+  --model <键>=<provider>/<模型>  覆盖主路由（可重复；apply 为池映射时整池扁平为单路由）
   --mapping <路径>              映射文件（默认仓库内 dsh/spec-workflow.yaml）
   --profile <路径>              profile 白名单（默认 dsh/profiles/web/cordis.patch.yml）
   --help                        显示本帮助
@@ -26,6 +32,19 @@ const USAGE = `用法：route-check.mjs [选项]
 const exitWith = (report, verdict, code) => {
   process.stdout.write(report.render(verdict));
   return code;
+};
+
+/** --image-key 的可用键名：池映射的键展开为 `<键>.<档>`。 */
+const imageKeyNames = (mapping) => {
+  const names = [];
+  for (const [key, route] of mapping.models) {
+    if (isPoolRoute(route)) {
+      for (const tier of configuredTiers(route)) names.push(`${key}.${tier}`);
+      continue;
+    }
+    names.push(key);
+  }
+  return names;
 };
 
 await main(async () => {
@@ -113,25 +132,61 @@ await main(async () => {
   report.kv('allowedModels', allowed.size);
   report.kv('auth', authLabel);
 
-  for (const key of mapping.models.keys()) {
-    const primary = results.find((item) => item.key === key);
-    if (!primary) continue;
-    const fallback = results.find((item) => item.key === `${key}.fallback`);
+  const emitRouteLine = (displayKey, primary, fallback) => {
     const fbPart = fallback
       ? `fallback=${fallback.value} fb=${fallback.static}/${fallback.auth}`
       : 'fallback=none fb=-';
-    report.line(`key=${key} route=${primary.value} static=${primary.static} auth=${primary.auth} src=${primary.source} ${fbPart}`);
+    report.line(`key=${displayKey} route=${primary.value} static=${primary.static} auth=${primary.auth} src=${primary.source} ${fbPart}`);
+  };
+
+  for (const [key, route] of mapping.models) {
+    if (isPoolRoute(route)) {
+      // 池映射：--model apply= 整池扁平时只出单条 key=apply（无 fallback）；未覆盖时逐档出 apply.<档>
+      const flat = results.find((item) => item.key === key);
+      if (flat) emitRouteLine(key, flat, results.find((item) => item.key === `${key}.fallback`));
+      for (const tier of configuredTiers(route)) {
+        const tierKey = `${key}.${tier}`;
+        const primary = results.find((item) => item.key === tierKey);
+        if (!primary) continue;
+        emitRouteLine(tierKey, primary, results.find((item) => item.key === `${tierKey}.fallback`));
+      }
+      continue;
+    }
+    const primary = results.find((item) => item.key === key);
+    if (!primary) continue;
+    emitRouteLine(key, primary, results.find((item) => item.key === `${key}.fallback`));
   }
   if (snapshot) {
-    const covered = results.filter((entry) => entry.source === 'snapshot').length;
+    const covered = new Set(
+      results
+        .filter((entry) => entry.source === 'snapshot')
+        .map((entry) => entry.canonical ?? entry.key),
+    ).size;
     report.line(`snapshot=${snapshotFile} stage=${snapshot.meta.stage ?? '?'} covered=${covered}`);
   }
 
   const imageKey = args.get('image-key');
   if (imageKey) {
-    const route = mapping.models.get(imageKey);
-    if (!route) throw new ArgsError(`--image-key 的键 ${imageKey} 不在映射文件里（可用：${[...mapping.models.keys()].join(',')}）`);
-    const primary = overrides.get(imageKey) ?? route;
+    let primary = null;
+    const dot = imageKey.lastIndexOf('.');
+    if (dot > 0) {
+      const base = mapping.models.get(imageKey.slice(0, dot));
+      const tier = imageKey.slice(dot + 1);
+      if (isPoolRoute(base) && configuredTiers(base).includes(tier)) primary = base.pool[tier];
+    }
+    if (!primary) {
+      const route = mapping.models.get(imageKey);
+      if (route && isPoolRoute(route)) {
+        const tiers = configuredTiers(route).map((tier) => `${imageKey}.${tier}`);
+        throw new ArgsError(`--image-key ${imageKey} 不能指向池形态路由，请改用 ${tiers.join(' 或 ')}`);
+      }
+      if (!route) {
+        throw new ArgsError(
+          `--image-key 的键 ${imageKey} 不在映射文件里（可用：${imageKeyNames(mapping).join(',')}）`,
+        );
+      }
+      primary = overrides.get(imageKey) ?? route;
+    }
     const entry = whitelist.models.find((item) => item.provider === primary.provider && item.model === primary.model) ?? null;
     const capability = imageCapability({ provider: primary.provider, model: primary.model, whitelistEntry: entry });
     report.line(`image=${capability.status} key=${imageKey} route=${primary.provider}/${primary.model} source=${capability.source}`);

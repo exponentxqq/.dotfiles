@@ -315,6 +315,8 @@ VERDICT ready
 | `standard`（默认） | 设计组段给出清晰实现契约、验证句机械可执行、触达 2–5 文件且在同一模块 | 不满足 light、也未命中 heavy 任一条 → standard |
 | `heavy` | 任一命中：触达 >5 文件；跨模块/跨仓；新建子系统或新接口/数据形状；并发/安全/不可逆敏感；design 组段含多方案取舍；验证句含集成/E2E/真机/并发路径 | **任一**命中即判 heavy |
 
+> **口径澄清（用户 2026-12-22 拍板，T6.1 待决项）**：heavy 谓词「新建子系统或新接口/数据形状」限定为**跨模块可见契约或子系统级接口**——单文件内新增导出符号/函数签名不命中本条（由 light 谓词第 2 条拦截：light 不满足），其后 heavy 不中 → 落 **standard**。边界任务 B-exp（单文件新增 2 具名导出）预期档 = standard。此口径随 F19 判据表落地写入 `refs/routing.md`。
+
 - 判档输入（缺一不可）：任务原文 + design.md 所属组实现要点 + 触达面（文件数/模块/仓）+ 验证句。
 - 顺序：先查 heavy 谓词（任一命中即 heavy）→ 再查 light（全部满足才 light）→ 其余 standard；**拿不准升一档**（相邻档取更重者，heavy 封顶）。
 - 池缺档规则（允许子集时，质量优先、可判定）：目标档未配置时按候选序列取首个已配置档——`light` 缺取 [standard, heavy]；`standard` 缺取 [heavy, light]；`heavy` 缺取 [standard, light]。默认档为 standard；池未配 standard 时按同规则取已配置最高档（heavy 若配置，否则 light）。dispatch 始终要显式 `--tier`，不替主会话猜默认档。
@@ -360,6 +362,8 @@ VERDICT ready
 
 ## ⑤ 逐任务组实现要点
 
+> ✅ **执行实测（批次 9 · 2026-12-22 · apply-9-1 · 判档 light · 只读 · 核对 lead 亲自复跑）**：五条门禁全过——①`node --test tools/spec-check/test` **110/110 pass**（0 fail 0 skipped，干净窗口，node v26.13.1）；②`route-check` 静态自检 `VERDICT ok-static`（池映射）；③`openspec validate --strict` exit 0 无 WARNING（`is valid`）；④`git diff --check` exit 0（无空白错误/冲突标记）；⑤python3 长度门 `lengths-ok`（六 skill 文件硬界全过）。仓内零改动（29 M 全属本变更预期）。**至此 23/23 任务全勾、9 组全收尾。**
+
 > 组 = 执行/审核批次；**组间串行、组内可并行、同组任务不写同一文件**；单组任务数 ≤8（本设计最大 6）。任务描述用内容锚，不锁行号（decisions Q4）。执行时以当前主工作区为准；若在途变更 `spec-apply-auto-concurrency` 先落地，重叠文件按 ⑥ 漂移处置口径重读合入后再改。分组按「组收口即绿」设计：G5 的 T10 把 YAML 池化与全部依赖真实 YAML 的测试夹具放进同一任务原子更新，避免组内跨任务依赖与组收口红测。
 
 ### G1 映射解析核心（1 任务）
@@ -368,6 +372,8 @@ VERDICT ready
 | --- | --- | --- | --- |
 | T1 | F1 `tools/spec-check/lib/mapping.mjs` | 按 ③3.1/3.2：导出 `TIERS`/`DEFAULT_TIER`/`isPoolRoute`/`configuredTiers`/`poolMemberSet`；`normalizeRoute` 支持 `allowPool`（仅 apply）与 pool 校验（互斥/固定档名/非空子集/每档路由/未知字段）；`readBlockRoute` 加 `pool` 分支 + 新增 `readPoolBlock`；扁平解析与错误文案不变 | `node --check tools/spec-check/lib/mapping.mjs && node --test tools/spec-check/test/mapping.test.mjs && node --input-type=module -e "import {parseMapping,isPoolRoute,TIERS,poolMemberSet} from './tools/spec-check/lib/mapping.mjs'; const r=parseMapping(['models:','  apply:','    pool:','      light: { provider: p1, model: l1 }','      heavy:','        provider: p2','        model: h2','        fallback: { provider: p3, model: f3 }'].join('\\n')); const a=r.models.get('apply'); if(!isPoolRoute(a)) process.exit(1); if(TIERS.length!==3) process.exit(1); if(poolMemberSet(a).size!==3) process.exit(1);"` |
 
+> ✅ **执行实测（批次 1 · 2026-12-22 · apply-1-1 · 核对 lead）**：diff +116/-5 仅本文件；三条验证句 exit 0（`node --test mapping.test.mjs` 4 pass / 0 fail / 0 skipped，干净窗口）；池校验子代理自测 12 项 PASS（内联/块状、子集、三档 fallback、互斥、非 apply 键 pool、空 pool、块/流重复档、缺 provider/model、档内嵌套 pool、未知档名/字段、pool 非对象、file:line 报位）。实现事实：档内嵌套 pool 由 `allowedFields`（无 pool）拒绝——`normalizePool` 对每档调**不带 allowPool** 的 `normalizeRoute`，天然满足「档内嵌套 pool → ParseError」；`parseMapping` 内联 flow 与块状两条调用点均传 `{ allowPool: modelKey === 'apply' }`；扁平路径与既有错误文案零改动（既有 4 用例全绿即证）。
+
 ### G2 快照与路由项库（2 任务，依赖 G1）
 
 | 任务 | 文件 | 实现要点 | 验证 |
@@ -375,12 +381,16 @@ VERDICT ready
 | T2 | F2 `tools/spec-check/lib/snapshot.mjs` | 按 ③3.3：扩展 `SNAPSHOT_ROUTE_KEYS`；新增 `tierSnapshotKeys`/`snapshotPoolTiers`/`isPoolSnapshot`/`describeApplyRoutes`；`deriveSnapshotRoutes` 池/扁平/flatten；`parseSnapshot` 固定池键 + 未知 `apply_*` problems；`writeSnapshot` 动态序列化和混合形态拒绝、逐键 history + `form` 切换、footer 自证契约更新 | `node --check tools/spec-check/lib/snapshot.mjs && node --test tools/spec-check/test/snapshot.test.mjs && node --input-type=module -e "import {deriveSnapshotRoutes,isPoolSnapshot} from './tools/spec-check/lib/snapshot.mjs'; const m={models:new Map([['apply',{pool:{light:{provider:'p1',model:'l1',fallback:null},heavy:{provider:'p2',model:'h2',fallback:{provider:'p3',model:'f3'}}}}],['vision',{provider:'p1',model:'v1',fallback:null}],['verify',{provider:'p1',model:'x1',fallback:null}]])}; const r=deriveSnapshotRoutes(m); if(!isPoolSnapshot(r)) process.exit(1); if(r.apply_light!=='p1/l1') process.exit(1); if(r.apply_heavy_fallback!=='p3/f3') process.exit(1); if('apply' in r) process.exit(1); const f=deriveSnapshotRoutes(m,new Map([['apply',{provider:'p9',model:'m9'}]])); if(isPoolSnapshot(f)) process.exit(1); if(f.apply!=='p9/m9') process.exit(1); if(f.apply_fallback!=='none') process.exit(1);"` |
 | T3 | F3 `tools/spec-check/lib/routes.mjs` | 按 ③3.4：扩展 `SNAPSHOT_KEY_TO_ROUTE`；`buildRouteItems` 池逐档展开 + 快照 canonical 覆盖 + `--model apply=` 扁平单条；`checkRoutes` 等不动 | `node --check tools/spec-check/lib/routes.mjs && node --test tools/spec-check/test/routes.test.mjs && node --input-type=module -e "import {buildRouteItems} from './tools/spec-check/lib/routes.mjs'; const mapping=new Map([['apply',{pool:{light:{provider:'p1',model:'l1',fallback:null},heavy:{provider:'p2',model:'h2',fallback:{provider:'p3',model:'f3'}}}}]]); const keys=buildRouteItems({mapping}).map(i=>i.key).sort().join(','); if(keys!=='apply.heavy,apply.heavy.fallback,apply.light') process.exit(1); const flat=buildRouteItems({mapping,overrides:new Map([['apply',{provider:'p9',model:'m9'}]])}); if(flat.length!==1) process.exit(1); if(flat[0].key!=='apply') process.exit(1); if(flat[0].source!=='--model') process.exit(1);"` |
 
+> ✅ **执行实测（批次 2 · 2026-12-22 · apply-2-1/apply-2-2 · 核对 lead）**：T2.1 `snapshot.mjs` diff +126/-17、T2.2 `routes.mjs` diff +49/-1；验证句各 3×exit 0（snapshot.test 5 pass / routes.test 5 pass，均 0 skipped，干净窗口；两子代理均留 TDD RED→GREEN 痕）。实现事实：①`FLAT_SELF_CERT`/`POOL_SELF_CERT` 两常量分离——扁平 footer 逐字不变、池 footer 按落档样例 + **`inherit` 分支**（A1）+ `POOL-MEMBER actual=<实际模型>` 留痕；②`writeSnapshot` 新增可选入参 `overrides`/`overrideKeys`（Map/Set/数组/逗号串 → 排序去重键列表，追加在 `written=` 行尾 `overrides=<列表>`，无覆盖时行与旧输出逐字一致）——A3 覆盖键列表落点，CLI 调用方为 T4.2/T4.3 的 `--write-snapshot`；③`parseSnapshot` 返回 `meta.overrides`（string[]，缺省不存在），dispatch 侧判定 `source==='--model' && meta.overrides.includes('apply')`；④池映射 + `--model apply=` 派生走扁平分支（池路由无顶层 fallback 字段 → `apply_fallback='none'` 天然成立）；⑤`parseSnapshot` 混合形态（扁平键 ∧ 池键并存）记 problems（A2 读侧）、`writeSnapshot` 同形状 `pathError` 拒绝（写侧）；⑥组内互让生效：两子代理均未触碰对方写范围。
+
 ### G3 快照与路由项单测（2 任务，依赖 G2）
 
 | 任务 | 文件 | 实现要点 | 验证 |
 | --- | --- | --- | --- |
 | T4 | F12 `tools/spec-check/test/snapshot.test.mjs` | 按 F12 要点新增池派生（含仅部分档）、`--model apply=` 扁平、`apply_<档>` 写读往返、逐键 history、形态切换 `form pool -> flat`、未知 `apply_ultra` problems、混合形态写入拒绝用例；既有扁平用例保留 | `node --test tools/spec-check/test/snapshot.test.mjs && test "$(grep -c '^test(' tools/spec-check/test/snapshot.test.mjs)" -ge 8` 退出 0 |
 | T5 | F13 `tools/spec-check/test/routes.test.mjs` | 按 F13 要点新增池展开各档 primary/fallback、快照池键覆盖 canonical、`--model apply=` 扁平单条、池档缺白名单判 `static=bad` 用例 | `node --test tools/spec-check/test/routes.test.mjs && test "$(grep -c '^test(' tools/spec-check/test/routes.test.mjs)" -ge 7` 退出 0 |
+
+> ✅ **执行实测（批次 3 · 2026-12-22 · apply-3-1/apply-3-2 · 核对 lead）**：T3.1 `snapshot.test.mjs` +359（**15 test** = 既有 5 扁平保留 + 新增 10 池用例）、T3.2 `routes.test.mjs` +164（**8 test** = 既有 5 + 新增 3）；验证句全过（15/15、8/8 pass，count 15≥9 / 8≥7，均 0 skipped 干净窗口）。断言风格：`deepEqual` 整形状断言 route item（含 `tier` 字段）；footer 逐字行断言（`text.split('\n').includes(flatFooter)` + `endsWith` 双保险）；A1 用例双断池 footer（含 `本键 apply_<档>=inherit → ROUTE-ACK` 分支与 `POOL-MEMBER actual=<实际模型>`）与扁平 footer（逐字且无「池形态」字样）；A2 混合形态读 problems + 写拒绝**不落盘**双断言；A3 `overrides` meta 写读往返用例落地。测试与 G2 实测接口（`writeSnapshot` 的 `overrides`/`overrideKeys` 入参、`meta.overrides` 返回）逐项对齐，零失配返工。
 
 ### G4 CLI 池化（4 任务，依赖 G1–G3）
 
@@ -393,6 +403,8 @@ VERDICT ready
 
 > 注：G4 执行时 YAML 仍为扁平，T6–T8 的既有 CLI 测试走扁平旧行为应保持全绿；T9 不跑 `cli.route-check.test.mjs`（其既有 `provider=zcode-plan` 失败断言在 T10 与池断言一并修正）。
 
+> ✅ **执行实测（批次 4 · 2026-12-22 · apply-4-1/4-2/4-3/4-4 · 核对 lead）**：四任务 diff——T4.1 `dispatch.mjs` +77/-18、T4.2 `preflight-apply.mjs` +4/-3、T4.3 `recover.mjs` +3/-2+帮助、T4.4 `route-check.mjs` +68/-13；验证句全过（check 0、cli.dispatch 5/5、cli.preflight-apply 5/5、cli.recover 6/6、route-check ok-static+image=，均 0 skipped 干净窗口）。实现事实：①`--tier` ArgsError 六分支全落地（值域/非 apply 键/池缺 tier 含可用档提示/扁平拒 tier/直接池键 `isDirectTierKey` 拒/缺档键 `!KEY` exit 1）；②STALE 矩阵按 ③3.5 精确实现——`needsMapping = tierPath || source==='mapping' || ((key apply/apply_fallback) ∧ !poolForm)`，**A3 修正 = `skipped = source==='--model' ∧ Array.isArray(meta.overrides) ∧ meta.overrides.includes('apply')`**（仅 vision 覆盖的扁平快照不跳过、报 `!STALE mapping=pool`）；③A2 = `parseSnapshot.problems` 走既有 `!SNAPSHOT` exit 2 出口；④池输出首行 `key=apply tier=<档>`、`prompt=路由键=apply/<档>`、rule 追加「池成员判定见快照自证契约」、inherit/none 池路径含 prompt 行（A1）；⑤T4.2/T4.3 `writeSnapshot` 传 `overrides` Map（A3 覆盖键列表落点）、`snapshot=present` 行 `apply=describeApplyRoutes(routes)`；⑥T4.4 `--image-key` 池档经 `lastIndexOf('.')` 解析 base.tier、池形态裸 `apply` ArgsError 列出可用档、`covered` 按 canonical Set 去重、扁平路径 8 场景与 `git show HEAD` 原版逐字节对比一致（A4）；⑦两 CLI（preflight/recover）白名单循环 `Object.entries(routes)` 遍历派生对象自然覆盖池键，无需改循环。池分支 22 例临时夹具自测全过（子代理留痕）。
+
 ### G5 配置池化 + 真实 YAML 测试适配 + 文档（3 任务）
 
 | 任务 | 文件 | 实现要点 | 验证 |
@@ -401,11 +413,15 @@ VERDICT ready
 | T11 | F9 `dsh/README.md` | 按 F9 要点同步：覆盖表/路由授权/快照写入/派发参数补池形态与 `--tier`；阶段模型路由 `apply` 行与 `--model apply=` 注整池扁平；压缩持久段快照键清单改扁平/池、自证改池成员；白名单段注全池 | `test "$(grep -c -- '--tier' dsh/README.md)" -ge 1 && test "$(grep -c 'apply_<档>' dsh/README.md)" -ge 1 && test "$(grep -c '池' dsh/README.md)" -ge 3` 退出 0，且人工核对 YAML 模型值未复制进 dsh/README.md 新句 |
 | T12 | F10 `tools/spec-check/README.md` | 按 F10 要点：tier 参数与错误、池快照键/摘要、池成员 STALE、flatten、`--image-key apply.<档>`、`apply=pool(...)` | `test "$(grep -c -- '--tier' tools/spec-check/README.md)" -ge 1 && test "$(grep -c 'apply_<档>' tools/spec-check/README.md)" -ge 1 && test "$(grep -c 'pool' tools/spec-check/README.md)" -ge 2` 退出 0 |
 
+> ✅ **执行实测（批次 5 · 2026-12-22 · apply-5-1/5-2/5-3 · 核对 lead）**：T5.1 七文件原子更新（YAML 池值与 decisions Q3 逐字一致 + 头注释池形态说明与判据表指针、mapping.test 7 test、cli.dispatch 12 test、cli.route-check 12 test、cli.preflight-apply 7 test、cli.recover 7 test、integration 快照池键+covered=8）；**全量 `node --test tools/spec-check/test` 110/110 pass（基线 1 条既有失败 `provider=zcode-plan` 已修）**；计数门 7/12/12/7/7 全过；A8 断言「暂存区无 lineB」=0（前置提交 82e6d19 提前满足）；池化后 `route-check` 静态核对 `apply.light/standard/heavy` 三档均 `static=ok`（allowedModels 8 全命中）。T5.2 `dsh/README.md` +11/−11（--tier=7/apply_<档>=5/池=11，模型值计数 0→0）、T5.3 `tools/spec-check/README.md` +61/−18（--tier=8/apply_<档>=6/pool=9，品牌词 0 残留、池 schema 样例用 `<provider>`/`<model>` 占位符）。fixture 派生方式：`deriveSnapshotRoutes`+`writeSnapshot` 从真实池映射生成（避免手写快照文本漂移）；临时夹具全部 /tmp 自建目录 finally 清理。
+
 ### G6 判档行为 RED 基线（1 任务，writing-skills TDD，零写仓）
 
 | 任务 | 文件 | 实现要点 | 验证 |
 | --- | --- | --- | --- |
 | T13 | 无（只写 `/tmp/spec-apply-model-pool-routing-evidence/`） | 在改动任何 skill 文档前，用当前 `refs/routing.md` + 一组混合复杂度任务（单文件文档任务 / 2–5 文件同模块任务 / >5 文件跨模块+E2E 验证任务）跑判档压力场景，记录基线判档原文与失配点（预期：无池判据表，三档无法稳定落位） | 证据文件 `RED.md` 存在且至少记录 1 条可观察失配（如：未输出 `tier=`、三任务判同一档、或判档结论与 ③3.8 谓词不符）；仓内 `git status --porcelain` 无新增文件 |
+
+> ✅ **执行实测（批次 6 · 2026-12-22 · apply-6-1 · **light 档路由** zai-coding-cn/glm-5.3-flash · 核对 lead）**：RED 基线成立——19 次只读孙代理单发采样（3 典型各 1 + 3 边界各 5），对 ③3.8 机械判定的一致率 = **典型 1/3、B-exp 1/5（未污染 0/4）、B-5 3/5、B-test 5/5**，GREEN 门（边界 ≥4/5 + 典型 3/3）全不达。三项行为 RED 实测：①`coordination.md:55` 注入段只认扁平 apply 键、无池成员判定/POOL-MEMBER/池 inherit → 池快照下 ROUTE-MISSING 误停 + 池内非本档误杀；②`dispatch.mjs:82` `!ARGS exit 2` 行为在，但五份 skill 文档 grep `--tier` 零命中（文档缺失）；③登记簿 v4 行与 §2 schema 均 8 字段无 `tier=`。方法学如实记录：首轮 2 样本读了仓内规划文档（表污染）→ 补强隔离样本单列统计（未污染 B-exp 0/4，反证「skill 层无表 vs 规划文档有表」的行为分叉）。仓内零改动（git before/after 逐字节一致，21 M 全属前序批次）；证据 6 文件落 `/tmp/spec-apply-model-pool-routing-evidence/`（RED.md/raw-samples.md/raw-dispatch-no-tier.log/git-before/after.txt/verify-t61.log）。**待决项已决（2026-12-22 用户拍板）**：heavy 谓词「新建子系统或新接口/数据形状」**限定跨模块/子系统级**——B-exp（单文件新增导出）预期档 = standard（口径澄清见 ③3.8 注记，随 F19 落表）。
 
 ### G7 skill 文档池化（6 任务，依赖 T13；不复制模型值）
 
@@ -418,6 +434,8 @@ VERDICT ready
 | T18 | F23 `failure-modes.md` | 按 F23 要点补/改池失败行：tier 错误处置、`!STALE mapping=pool`、`ROUTE-MISSING key=apply_<档>`、池外 mismatch / 池内非本档 `POOL-MEMBER`、按档回退、mismatch 命令带 `--tier` | `python3 -c "s=open('agent/skills/spec-apply/refs/failure-modes.md',encoding='utf-8').read();assert len(s)<=8192,len(s);assert '--tier' in s and 'apply_' in s and 'POOL-MEMBER' in s";` 退出 0 |
 | T19 | F24 `spec-workflow/SKILL.md` | §九补一句池形态注记与指针（仅注记，不复述判据/值） | `python3 -c "import re;s=open('agent/skills/spec-workflow/SKILL.md',encoding='utf-8').read();fm=re.match(r'^---\n.*?\n---\n\n',s,re.S).group(0);assert len(s)-len(fm)+343<=8192;assert 'pool' in s and 'apply_<' in s";` 退出 0 |
 
+> ✅ **执行实测（批次 7 · 2026-12-22 · apply-7-1…7-6 六子代理并发 · 判档**全 light**——组判档机械套 ③3.8（六任务均 1 文件纯文档 + 静态验证句、heavy 不命中）· 核对 lead）**：T7.1 `refs/routing.md` +44/−22（**7412 cp**；判据表唯一权威源落地：口径澄清/「拿不准」机械定义/池缺档规则/池成员自证含 inherit 分支/逐档回退；品牌词唯一命中 = 既有 pi-ai 数据文件路径引用，非模型值）；T7.2 `SKILL.md` +2/−2（**4775 cp**，两处最小增量：§三先判档→`--tier`、§五池形态句）；T7.3 `coordination.md` +25/−24（**6332→6383 cp**，净增 51 ≤ 预算 68 余 17；注入段 9 行不增、A1「一致或 R=inherit → 开工」逐字在位；等量压缩来源 = §1 证据锚两处注释性从句与冗措辞，行为语义与溯源锚保留）；T7.4 `execution.md` +48/−48（**8262→8186 cp 越界修复** + 池语义换入 ~340cp 等量压缩；红线关键词 14 处保留：退出码断言/SKIPPED/硬停/重试一次/只读孙代理/真实凭据/提交隔离断言/分立提交/ROUTE-DRIFT）；T7.5 `failure-modes.md` +9/−5（3423→4258）；T7.6 `spec-workflow/SKILL.md` +1/−1（7350→7603，注记 253cp 预算内）。六回执 ROUTE-ACK 全一致（glm-5.3-flash = light 档主路由，池单键命中）。**判据表自组 8 起为判档权威源（refs/routing.md）**；登记簿 v4.1 schema 生效（池形态派发行 `tier=` 必填，自组 8 派发行起带 `tier=`——旧 v4 行 legacy 放行）。
+
 ### G8 规格增量与行为 GREEN（3 任务，依赖 G7）
 
 | 任务 | 文件 | 实现要点 | 验证 |
@@ -425,6 +443,8 @@ VERDICT ready
 | T20 | F25 `specs/spec-apply/spec.md`（新建） | 按 F25 要点写 MODIFIED 5 个 Requirement（标题与当前主规格逐字一致；正文 ≤500 字符/Requirement；场景 WHEN/THEN 完整，保留未变场景 + 新增池场景）；若 auto-concurrency 已先归档，按当前主规格合入其语义后落本 delta | `openspec validate spec-apply-model-pool-routing --strict` 退出 0 且无 WARNING；并跑标题核对 `python3 -c "import re;d=open('openspec/changes/spec-apply-model-pool-routing/specs/spec-apply/spec.md',encoding='utf-8').read();m=open('openspec/specs/spec-apply/spec.md',encoding='utf-8').read();mod=d.split('## MODIFIED Requirements')[1].split('## ADDED Requirements')[0];t=re.findall(r'^### Requirement: (.+)$',mod,re.M);mt=set(re.findall(r'^### Requirement: (.+)$',m,re.M));assert all(x in mt for x in t),[x for x in t if x not in mt];print('titles-ok')"` 退出 0 |
 | T21 | F26 `specs/spec-self-check/spec.md`（新建） | 按 F26 要点写 MODIFIED 4 个 Requirement（分步自检入口、混合路由授权、恢复摘要与当前组提取、快照生成与只读边界），标题逐字对齐主规格 | `openspec validate spec-apply-model-pool-routing --strict` 退出 0 且无 WARNING；标题核对 `python3 -c "import re;d=open('openspec/changes/spec-apply-model-pool-routing/specs/spec-self-check/spec.md',encoding='utf-8').read();m=open('openspec/specs/spec-self-check/spec.md',encoding='utf-8').read();mod=d.split('## MODIFIED Requirements')[1].split('## ADDED Requirements')[0];t=re.findall(r'^### Requirement: (.+)$',mod,re.M);mt=set(re.findall(r'^### Requirement: (.+)$',m,re.M));assert all(x in mt for x in t),[x for x in t if x not in mt];print('titles-ok')"` 退出 0 |
 | T22 | 无（证据写 `/tmp/spec-apply-model-pool-routing-evidence/GREEN.md`） | 用更新后的 F19 对 T13 同一混合任务集重跑判档行为场景（判档输入四件齐）；断言三档按谓词逐项落位（light/standard/heavy 各一），登记行含 `tier=`，池外模型触发 `ROUTE-MISMATCH` 停手；不一致则回改 F19 重测（writing-skills REFACTOR） | `GREEN.md` 存在且记录：预期/实际 tier 三档逐项一致（3/3 命中）、`tier=` 留痕证据、池成员 ACK 与池外停手各 1 条断言；仓内 `git status --porcelain` 无证据文件 |
+
+> ✅ **执行实测（批次 8 · 2026-12-22 · apply-8-1/8-2/8-3 · 判档 light · 核对 lead）**：T8.1 spec-apply delta 核对**零偏差零改动**（MODIFIED 5 标题逐字对主规格、validate 过）；T8.2 spec-self-check delta 净 **1 行**修正（「分步自检入口」引用名补「过期」二字对齐 ADDED 标题「dispatch 池档取参与池成员过期判定」；中途「并入 MODIFIED」试验方案接下行指示后**完全回滚**）。**验收句修正（用户拍板，落档笔误）**：tasks.md 8.1/8.2 标题核对句补 `.split('## ADDED Requirements')[0]` 截断（以 code-design G8 原句为准；delta ADDED 段为新增能力 Requirement、标题不在主规格属正常）。`openspec validate --strict` exit 0 无 WARNING（四 MODIFIED 正文 491/497/342/376 ≤500）。T8.3 **GREEN 门全达**：同一 6 任务集 18 次只读孙代理采样（提示内嵌判据表原文）——典型 **3/3**（T-doc=light / T-mid=standard / T-big=heavy）、边界 **B-exp 5/5**（口径澄清后落 standard）、**B-5 5/5**、**B-test 5/5**；RED 时 B-exp 1/5（未污染 0/4）、B-5 3/5 **全部收敛，REFACTOR 未触发**。四项行为断言在位：登记行 `tier=`（progress.md v4.1 派发行原文）、池成员 ACK（快照 footer + coordination.md §4 注入段 + routing.md 自证段三处 + dispatch 实测 + 本批回执样本）、池外停手（三处语义）、inherit ACK（注入段「一致或 R=inherit → 开工」逐字 + routing.md inherit 分支）。仓内零新增（untracked=0、证据零入库）；验收句 3 原文 `grep -cv evidence` 计数方向恒等于既有 M 行数（非归零语义），按验证意图补语义断言通过并留痕。**A6/A7 修正闭环验证：边界 ≥5 次采样 + 三项行为 RED→GREEN 对照全部落地。**
 
 ### G9 全量收口（1 任务）
 

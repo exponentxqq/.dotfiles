@@ -84,7 +84,7 @@ description: 固定 spec 驱动开发工作流的统一编排入口——四段�
 
 ## 九、模型路由
 
-映射文件 **`/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml`**（绝对路径）为四段共用唯一路由配置：规划键由 spec-plan 消费；`apply` 与 `engine`/`parallelism` 由 spec-apply 消费；`vision` 两半程共用；`verify` 由 spec-done 复用。值 { provider, model }，可选 fallback；优先级 `--model` > 映射文件 > 继承会话模型；规划键覆盖原样转发，`apply`/`verify` 随委托交接。**压缩持久性**：执行/验证侧路由由 spec-apply 落盘为 `/tmp/spec-flow/<change>/routing.md`（已解析副本，权威仍是映射文件）；派发必传 `provider`/`model` 并由子代理自证，失配 `ROUTE-MISMATCH` 停手（无快照 `ROUTE-LEGACY` 放行）；细则见 spec-apply refs/routing.md。
+映射文件 **`/home/xuqinqin/develop/dotfiles/dsh/spec-workflow.yaml`**（绝对路径）为四段共用唯一路由配置：规划键由 spec-plan 消费；`apply` 与 `engine`/`parallelism` 由 spec-apply 消费；`vision` 两半程共用；`verify` 由 spec-done 复用。值 { provider, model }，可选 fallback；优先级 `--model` > 映射文件 > 继承会话模型；规划键覆盖原样转发，`apply`/`verify` 随委托交接。**压缩持久性**：执行/验证侧路由由 spec-apply 落盘为 `/tmp/spec-flow/<change>/routing.md`（已解析副本，权威仍是映射文件）；派发必传 `provider`/`model` 并由子代理自证，失配 `ROUTE-MISMATCH` 停手（无快照 `ROUTE-LEGACY` 放行）；细则见 spec-apply refs/routing.md。池形态：`apply` 支持池 `pool.{light,standard,heavy}`（允许非空子集、每档独立 fallback），执行半程由 spec-apply 逐任务判档、`dispatch --key apply --tier <档>` 取参，快照池键 `apply_<档>`/`apply_<档>_fallback`；`--model apply=<p/m>` 整池扁平回单路由；池 schema 与判档判据表见 spec-apply refs/routing.md（唯一权威，此处不复述）。
 
 ## 十、边界与失败
 

@@ -4,7 +4,7 @@
 
 ### Requirement: 分步自检入口
 
-系统 SHALL 在 `tools/spec-check/` 提供七个按步骤分开的只读入口：`preflight-plan`、`preflight-flow`、`preflight-apply`、`preflight-done`、`route-check`、`dispatch`、`recover`；SHALL NOT 以单一 `--stage` 开关合并四个步骤；入口 SHALL 由共享 `lib/` 解析、各自只承担本步骤的检查与 `VERDICT`。`dispatch` SHALL 从路由快照输出本轮派发的 `provider`/`model`、可复制 `args=` 与只含路由键和快照路径的提示首行，并在快照缺失、键缺失或快照与映射过期时分别报告 `unchecked`、`mismatch`、`mismatch`；快照 `source=--model` 且覆盖键含 `apply` SHALL NOT 判过期（仅他键覆盖仍按映射判定）。`dispatch` SHALL 支持 `--tier`（池快照必填），池档契约见「dispatch 池档取参与池成员判定」。
+系统 SHALL 在 `tools/spec-check/` 提供七个按步骤分开的只读入口：`preflight-plan`、`preflight-flow`、`preflight-apply`、`preflight-done`、`route-check`、`dispatch`、`recover`；SHALL NOT 以单一 `--stage` 开关合并四个步骤；入口 SHALL 由共享 `lib/` 解析、各自只承担本步骤的检查与 `VERDICT`。`dispatch` SHALL 从路由快照输出本轮派发的 `provider`/`model`、可复制 `args=` 与只含路由键和快照路径的提示首行，并在快照缺失、键缺失或快照与映射过期时分别报告 `unchecked`、`mismatch`、`mismatch`；快照 `source=--model` 且覆盖键含 `apply` SHALL NOT 判过期（仅他键覆盖仍按映射判定）。`dispatch` SHALL 支持 `--tier`（池快照必填），池档契约见「dispatch 池档取参与池成员过期判定」。
 
 #### Scenario: 四步各一入口
 

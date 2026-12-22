@@ -41,6 +41,10 @@ D1 池 schema（固定档名/子集/互斥/仅 apply）、D2 判档主体与工�
 
 **质疑修正级落点（阶段 1.72，8 条全部并入）**：A1 池自证契约补 `inherit` 分支（footer/判据/注入段 + 测试 + GREEN 场景）；A2 混合形态快照读侧记 problems exit 2（③3.5/③3.9 补行 + 用例）；A3 快照 meta 增**覆盖键列表**，dispatch 仅 `source=--model ∧ 覆盖键∋apply` 才跳过 STALE（堵「仅 vision 覆盖的旧扁平快照」绕过判档）；A4 route-check `--model apply=` 单条输出**仅限池映射**、扁平映射输出逐字不变；A5 判据表主观谓词换可观察代理 + 「拿不准」=判档输入缺失或 heavy/light 谓词同时命中；A6 判档行为测试边界任务各 ≥5 次采样（GREEN 门=边界 ≥4/5 + 典型 3/3）；A7 RED 基线补三项行为对照（注入段自证/dispatch 无 tier/登记无 tier）；A8 如上表。
 
+### 执行环境（衔接期决策，2026-12-22）
+
+- 执行环境：直用主工作区。用户拍板「先把改动都提交了，然后直用主工作区」——主工作区两处无关脏改动已先行单独提交（lineB hunk → `82e6d19`、cordis.patch name 覆盖 → `58a9d42`，A8 前置提前满足）；无 worktree、无分支、无端口/库/本地配置错开（零依赖 Node 工具，装配无需 pnpm install）；模式 auto、引擎 subagent、派发路由取 `/tmp/spec-flow/spec-apply-model-pool-routing/routing.md` 快照。
+
 ### 质疑与演示结论
 
 阶段 1.72（L2，challenge 路由，ROUTE-ACK 一致）：触达 26/26 + 接口 9 节 + 决策 15 条；15 攻击点（翻案 0 / 修正 8 / 记录 7）——**部分修正**，架构幸存，修正级已全部并入上文与 tasks；记录级（A9–A15）作遗留风险见下节。阶段 1.75：未触发（C1 不成立，命中排除表「纯后端 / CLI / 配置 / 脚本」行）。详见落档 `code-design.md` 附录。

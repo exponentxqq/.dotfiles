@@ -138,7 +138,7 @@ openspec archive <change>           # 评审通过后归档
 | `agent/skills/spec-workflow/refs/failure-modes.md` | 衔接与编排侧失败处置——**异常时读取** |
 | `agent/skills/spec-apply/SKILL.md` | 执行半程本体（执行手册），skill 名 `spec-apply`；阶段 3 批次执行：双引擎/三模式/核对与审核-提交分离 |
 | `agent/skills/spec-apply/refs/execution.md` | 执行引擎编排与三模式、**审核-提交分离**、干净窗口验收两步法、执行期留痕与工件维护、分仓提交、凭据纪律、提示模板（**含 writer skill 加载指令**）、回执格式、team 任务板——**首次派发前读取** |
-| `agent/skills/spec-apply/refs/routing.md` | 执行键（apply/verify/vision）路由、白名单、三档回退、路由快照与自检（`route-check`）——**阶段开工首读；异常再读** |
+| `agent/skills/spec-apply/refs/routing.md` | 执行键（apply/verify/vision）路由、白名单、三步回退、路由快照与自检（`route-check`）——**阶段开工首读；异常再读** |
 | `agent/skills/spec-apply/refs/failure-modes.md` | 执行侧失败处置（Team 模式未开启回退、具名派发失败/卡死、凭据缺失明确失败）——**异常时读取** |
 | `dsh/commands/spec-flow.md` / `dsh/commands/spec-plan.md` | 两个命令薄壳，加载对应 skill 并把 `$ARGUMENTS` 代入正文 |
 | `dsh/commands/spec-apply.md` | 执行半程命令薄壳，加载对应 skill 并把 `$ARGUMENTS` 代入正文 |
@@ -153,23 +153,23 @@ openspec archive <change>           # 评审通过后归档
 | --- | --- | --- |
 | `bin/preflight-plan.mjs` | spec-plan §二 | OpenSpec 根、变更存在性、git 脏文件、`openspec-propose`/`openspec-explore`/`grill-me` 能力 |
 | `bin/preflight-flow.mjs` | spec-workflow §二 | 同上 + `spec-plan`/`spec-apply`/`spec-done`/`openspec-verify-change`/`openspec-archive-change` |
-| `bin/route-check.mjs` | 四段共用 | 映射（含 fallback、`--model`、`--snapshot`）⊆ 会话授权面与 profile `allowedModels`；`--image-key` 读图能力 |
-| `bin/dispatch.mjs` | spec-apply 派发 | 读快照输出本轮 `provider`/`model`、可复制 `args=` 与提示首行；核对快照与映射是否过期（`source=--model` 除外） |
+| `bin/route-check.mjs` | 四段共用 | 映射（含 fallback、`--model`、`--snapshot`；`apply` 池形态逐档展开，覆盖各档主路由与 fallback）⊆ 会话授权面与 profile `allowedModels`；`--image-key` 读图能力 |
+| `bin/dispatch.mjs` | spec-apply 派发 | 读快照输出本轮 `provider`/`model`、可复制 `args=` 与提示首行（池形态须传 `--tier <档>`，输出首行带 `tier=`、提示路由键 `apply/<档>`）；核对快照与映射是否过期（池形态按池成员判定，不看 `source`；仅 `--model apply=` 整池扁平的扁平快照例外，仅他键覆盖不豁免） |
 | `bin/preflight-apply.mjs` | spec-apply §二 | 四件套、两材料、当前组与任务、执行环境、路由快照、登记簿、writer 记录 |
 | `bin/preflight-done.mjs` | spec-done §二 | 归档状态（`list --all` + archive 目录）、任务勾选、worktree/分支/脏文件、`--probe` 合并状态 |
 | `bin/recover.mjs` | spec-workflow §五恢复 | `SEGMENT`、当前组、登记簿、快照、两材料、worktree、git 事实 |
 
 **报告契约**：行式 `key=value` + `!` 问题行 + 末行 `VERDICT`；退出码 `0` 通过 / `1` 确定问题 / `2` 无法评估——`unchecked`、`parse-error` 永不视为通过，`parse=partial` 必须回读 `tasks.md`。报告有界：`preflight-*` ≤ 25 行、`route-check` ≤ 20 行、`dispatch` ≤ 12 行、`recover` ≤ 35 行且 ≤ 6KB，不打印文件全文。
 
-**路由授权（混合）**：阶段开工先 `route-check --print-providers` → 逐 provider 调 `list_subagent_models` → 把 `provider=<id> model=<id>` 行经 heredoc 传 `--authorized-stdin`（映射与 `--model` 覆盖 ⊆ 会话授权面且 ⊆ `allowedModels`）；工具不可用时显式 `--no-authorized`，输出 `ok-static` + `!AUTH unchecked`，技能须留痕并依赖派发错误 + 三档回退。授权面阶段开工核对一次；每批次派发前跑 `dispatch --change <change> --key apply`（同一次调用拿到快照路由与可复制参数，替代 `route-check --snapshot`）。
+**路由授权（混合）**：阶段开工先 `route-check --print-providers` → 逐 provider 调 `list_subagent_models` → 把 `provider=<id> model=<id>` 行经 heredoc 传 `--authorized-stdin`（映射与 `--model` 覆盖 ⊆ 会话授权面且 ⊆ `allowedModels`）；工具不可用时显式 `--no-authorized`，输出 `ok-static` + `!AUTH unchecked`，技能须留痕并依赖派发错误 + 三步回退。授权面阶段开工核对一次；每批次派发前跑 `dispatch --change <change> --key apply [--tier <档>]`（同一次调用拿到快照路由与可复制参数，替代 `route-check --snapshot`）：扁平/已整池扁平化快照用 `--key apply`，池形态快照必传 `--tier <档>` 取 `apply_<档>`（档由主会话逐任务判定，判据表唯一权威源在 `spec-apply` 的 `refs/routing.md`）。
 
-**快照写入**：默认只读；仅 `preflight-apply --write-snapshot`（或 `recover --write-snapshot`，仅执行段）由映射 + `--model` 覆盖派生，原子写入 `/tmp/spec-flow/<change>/routing.md`，拒绝该前缀之外的路径，重写保留 `history`；写后必须 `dispatch --change <change> --key apply` 校验（`source=--model` 时不做映射过期判定）。
+**快照写入**：默认只读；仅 `preflight-apply --write-snapshot`（或 `recover --write-snapshot`，仅执行段）由映射 + `--model` 覆盖派生，原子写入 `/tmp/spec-flow/<change>/routing.md`，拒绝该前缀之外的路径，重写保留 `history`；映射 `apply` 为池形态时按配置档派生 `apply_<档>`/`apply_<档>_fallback` 池快照，扁平形态仍派生 `apply`/`apply_fallback` 扁平快照（两形态不混写，切换记 `history`）；写后必须 `dispatch --change <change> --key apply [--tier <档>]` 校验（池快照必传 `--tier <档>`；仅 `--model apply=` 整池扁平的扁平快照不做池形态过期判定，池快照仍按池成员判定）。
 
 **恢复摘要**：`recover --change <change>` 输出判段与当前组（组标题 + 本组未勾选任务原文，12 行 / 200 字符上限），替代全文读 `tasks.md` 与 `progress.md`；`registry=legacy` 明示且不推断 active，`parse=partial` 强制回读 `tasks.md`。脚本缺失或 exit 2 时，技能执行原人工检查项并在留痕注明「脚本未校验」，不阻断在途变更。
 
-**热路径读法（阶段首读 + 异常再读）**：两份 `refs/routing.md` 只在**阶段开工**读一次并立即由 `route-check` 自检接管；逐批次派发**不再重读**，仅在失配、三档回退、`/compact` 或新会话、快照缺失等异常时回读。热路径因此只剩：开工一次自检、每批次一次 `dispatch` + 一次派发；恢复走 `recover`，不全文读 `tasks.md`/`progress.md`。**压缩属异常**：压缩后首轮必须重读 `refs/routing.md` 并重跑 `dispatch`，不凭摘要里的路由值派发。
+**热路径读法（阶段首读 + 异常再读）**：两份 `refs/routing.md` 只在**阶段开工**读一次并立即由 `route-check` 自检接管；逐批次派发**不再重读**，仅在失配、三步回退、`/compact` 或新会话、快照缺失等异常时回读。热路径因此只剩：开工一次自检、每批次一次 `dispatch` + 一次派发；恢复走 `recover`，不全文读 `tasks.md`/`progress.md`。**压缩属异常**：压缩后首轮必须重读 `refs/routing.md` 并重跑 `dispatch`，不凭摘要里的路由值派发。
 
-**派发参数（为什么必须有 `dispatch`）**：`subagent` 的 `provider`/`model` 是可选参数——省略时 dsh 用**父会话路由**补全（`dsh-subagent` 的 `resolveChildAgentOptions`），子代理就会跑成主会话模型且不报错。`dispatch` 把快照变成可复制的 `args=`，派发时原样传入；提示只写路由键与快照路径、**不写期望模型**，子代理回执首行自报其系统提示里的实际模型（`ROUTE-ACK model=<实际>`）——主会话在提示里预填模型会让自证失效。
+**派发参数（为什么必须有 `dispatch`）**：`subagent` 的 `provider`/`model` 是可选参数——省略时 dsh 用**父会话路由**补全（`dsh-subagent` 的 `resolveChildAgentOptions`），子代理就会跑成主会话模型且不报错。`dispatch` 把快照变成可复制的 `args=`，派发时原样传入（池形态快照须传 `--tier <档>`，提示路由键为 `apply/<档>`；扁平与整池扁平化快照输出与旧一致）；提示只写路由键与快照路径、**不写期望模型**，子代理回执首行自报其系统提示里的实际模型（`ROUTE-ACK model=<实际>`）——主会话在提示里预填模型会让自证失效。
 
 测试：`node --test tools/spec-check/test`（单测 + `/tmp` 独立项目集成演练；仓库工件零写入）。契约与示例见 `tools/spec-check/README.md`。
 
@@ -208,7 +208,7 @@ openspec archive <change>           # 评审通过后归档
 
 映射文件是**唯一真源**：本节只描述键的语义、优先级与失败处置，`provider` / `model` / `fallback` 的实际值见 `dsh/spec-workflow.yaml`——换模型或换通道只改映射文件，不需要改本文。映射文件另有两个非路由键：`engine`（执行引擎，默认 `subagent`）与 `parallelism`（同组并行上限），默认值同样以文件为准。
 
-**分档策略（按角色，不绑型号）**：规划/设计 = **质量锚点**（错误会级联且无法自动发现，不降档）；执行 = **套餐主力**（调用量最大，四道兜底 + 三档回退）；验证/视觉 = **套餐内最低成本通道**。每个规划键的兜底方向以映射文件为准（异家兜底，避免同通道同时不可用）。**进一步多用套餐的开关**：把 `lineB` 主路由也换成套餐通道（异构第二线，代价是 B 线质量下降、收敛仍由质量锚点主导），改一行即可。
+**分档策略（按角色，不绑型号）**：规划/设计 = **质量锚点**（错误会级联且无法自动发现，不降档）；执行 = **套餐主力**（调用量最大，四道兜底 + 三步回退）；验证/视觉 = **套餐内最低成本通道**。每个规划键的兜底方向以映射文件为准（异家兜底，避免同通道同时不可用）。**进一步多用套餐的开关**：把 `lineB` 主路由也换成套餐通道（异构第二线，代价是 B 线质量下降、收敛仍由质量锚点主导），改一行即可。
 
 **通道定位**：`zcode-plan` = 套餐 PAT 折扣通道（主力）；`zai` / `zai-coding-cn` = 直连通道（备用/异构）；`deepseek-official` = 质量锚点通道；`opencode-go` = 执行主力通道。换通道同样只改映射文件。
 
@@ -219,7 +219,7 @@ openspec archive <change>           # 评审通过后归档
 | `lineA` / `lineB` | 阶段 1 两条独立规划线的子代理（仅并行编排派子代理时适用，串行由主会话自身依次完成） | spec-plan |
 | `panel` | 阶段 1.5 的**分歧复算线**：仅在出现无法查证且影响方案走向的分歧时派第三条独立子代理 | spec-plan |
 | `design` | 阶段 1.7 **代码设计子代理**：恒派 fresh，派发前栈识别、先加载栈对应 writer skill，未命中问用户三选一 | spec-plan |
-| `apply` | 阶段 3 执行任务子代理（**两引擎均适用**：team 成员即具名子代理，按本键路由选模型，不受 Lead 模型锁定） | spec-apply |
+| `apply` | 阶段 3 执行任务子代理（**两引擎均适用**：team 成员即具名子代理，按本键路由选模型，不受 Lead 模型锁定）；映射值支持扁平单路由或 `pool` 池形态（固定档名 `light`/`standard`/`heavy`，允许子集、每档独立 fallback，`pool` 仅允许用于本键），池形态由主会话**逐任务判档**后以 `--tier <档>` 取该档路由（判档判据表唯一权威源在 `spec-apply` 的 `refs/routing.md`，此处只指路不复述） | spec-apply |
 | `verify` | 阶段 4 归档前验证子代理 | spec-done |
 | `vision` | **读图覆盖路由**（能力键，不改变阶段划分）：子代理需图片输入而该阶段路由不支持图片时忽略阶段路由、改用它 | spec-plan/spec-apply 共用 |
 
@@ -227,19 +227,19 @@ openspec archive <change>           # 评审通过后归档
 
 落档与归档在主会话进行，模型由用户自行切换。**主会话分段切换建议**：规划段保持质量锚点通道（默认串行规划、1.5 收敛、落档判断都在主会话）；到衔接点提示「如需切换主会话模型请现在切换」时切到套餐主力通道跑执行半程与收尾（team 成员即具名子代理，`apply` 键两引擎均适用——成员按映射路由选模型，不受 Lead 模型锁定）。
 
-**执行质量升级开关**：某批次反复验证失败/返工时，本轮用 `--model apply=<provider>/<model>` 覆盖为质量锚点（整轮生效）；或临时改映射文件后重派。
+**执行质量升级开关**：某批次反复验证失败/返工时，本轮用 `--model apply=<provider>/<model>` 覆盖为质量锚点（整轮生效；映射 `apply` 为池形态时**整池扁平**回单路由——写扁平快照、派发无需 `--tier`）；或临时改映射文件后重派。
 
 **reasoning effort**：subagent 路由不携带 effort、取 provider 默认。profile 已显式配置 `llm-deepseek.reasoningEffort: max` 与 pi-ai `providers.{zai,zai-coding-cn,zcode-plan,opencode-go}.reasoning: max`（**pi-ai 的字段名是 `reasoning`**，此前误写为 `reasoningEffort` 不生效，已修正）——**profile 改动需重启 dsh 生效**；映射文件（本 YAML）改动在下一次派发即生效。
 
 **压缩后的路由持久性（执行/验证，实测沉淀）**：`/compact` 后若下一轮由子代理消息或用户「继续」触发，skill 不会重载、compact 摘要又可能把派发示形压成**无路由的简写**——而 `subagent` 省略 `provider`/`model` 时会**静默继承主会话模型**（白名单只校验显式路由，不拦继承）。工作流因此把路由持久化：
 
-- **路由快照**：spec-apply 开工用 `preflight-apply --write-snapshot` 把已解析路由写入 `/tmp/spec-flow/<change>/routing.md`（`apply`/`apply_fallback`/`vision`/`verify`/`engine`/`parallelism` + 来源）；映射文件仍是唯一权威，快照只是本次运行的已解析副本，**不是第二真源**。
-- **派发必填**：每次派发显式传 `provider`/`model`，提示含路由键与快照路径；仅映射为空/回退②才按 `inherit` 派发并在登记行留痕。
-- **子代理自证**：子代理开工读快照本键、比对系统提示 `powered by <model> model`；失配即停手（`ROUTE-MISMATCH`）而不是错模型跑完；v3/无快照走 `ROUTE-LEGACY` 放行（不阻断在途变更）。
+- **路由快照**：spec-apply 开工用 `preflight-apply --write-snapshot` 把已解析路由写入 `/tmp/spec-flow/<change>/routing.md`（`apply` 键两种形态二选一——扁平 `apply`/`apply_fallback`，池 `apply_<档>`/`apply_<档>_fallback`（`<档>` ∈ `light`/`standard`/`heavy`）；另有 `vision`/`verify`（两形态通用）/`engine`/`parallelism` + 来源）；映射文件仍是唯一权威，快照只是本次运行的已解析副本，**不是第二真源**。
+- **派发必填**：每次派发显式传 `provider`/`model`（池形态快照还须传 `--tier <档>` 取 `apply_<档>`，提示路由键为 `apply/<档>`），提示含路由键与快照路径；仅映射为空/回退②才按 `inherit` 派发并在登记行留痕。
+- **子代理自证**：子代理开工读快照本键、比对系统提示 `powered by <model> model`：池形态按**池成员判定**——本键（`apply_<档>`）为 `inherit` 时回执 `ROUTE-ACK`；否则实际模型 ∈ 池成员集（快照内各档主路由 ∪ 各档 fallback）即回执 `ROUTE-ACK`（池内非本档仅留痕 `POOL-MEMBER`，不重派），池外停手（`ROUTE-MISMATCH`）而不是错模型跑完；单路由键（扁平 `apply`/`vision`/`verify`、`--model apply=` 整池扁平）须与本键路由一致或 `inherit`（`inherit` 也 ACK）；v3/无快照走 `ROUTE-LEGACY` 放行（不阻断在途变更）。
 - **漂移留痕**：登记簿 v4 逐行记 `route=`；已漂移但验证合格的任务不重跑，`reason=ROUTE-DRIFT actual=…` 留痕并在呈证报告。
 - 实证锚：benchmark T7.3 一个变更内 47 次派发中 **30 次**因压缩丢路由（2026-11-24T17:10+08:00 复算）、子会话实际跑在主会话模型上（`apply-6-2` 起连续缺失）——该机制即为此而设。
 
-> **白名单一致性**：显式路由（含 `fallback`）必须已在 web profile `cordis.patch.yml` 的 `subagent-model-selection-settings.allowedModels` 内，映射文件键值须始终是其子集；不在白名单时调用报 `child LLM route "…" is not allowed for this Session`。按**三档回退**处置：`fallback` 重派一次 → 回退继承会话模型 → 报告并暂停（不反复重试）。启用只需覆盖 `subagent-model-selection-settings` 一条（`enabled: true` + `allowedModels`）；`tool-subagent` 的 `modelSelectionSettings` 由各 agent 预设层自带 `true`，profile 补丁再覆盖只会落到被禁用的宿主行、无实际效果。**注意：省略 `provider`/`model` 的派发不走这份校验**（直接继承父路由）——白名单只约束显式路由，工作流侧必须显式传并由子代理自证（见上段「压缩后的路由持久性」）。
+> **白名单一致性**：显式路由（含 `fallback`）必须已在 web profile `cordis.patch.yml` 的 `subagent-model-selection-settings.allowedModels` 内，映射文件键值须始终是其子集——`apply` 为池形态时**覆盖全池**（各档主路由 ∪ 各档 fallback 均须白名单命中）；不在白名单时调用报 `child LLM route "…" is not allowed for this Session`。按**三步回退**处置：`fallback` 重派一次 → 回退继承会话模型 → 报告并暂停（不反复重试）。启用只需覆盖 `subagent-model-selection-settings` 一条（`enabled: true` + `allowedModels`）；`tool-subagent` 的 `modelSelectionSettings` 由各 agent 预设层自带 `true`，profile 补丁再覆盖只会落到被禁用的宿主行、无实际效果。**注意：省略 `provider`/`model` 的派发不走这份校验**（直接继承父路由）——白名单只约束显式路由，工作流侧必须显式传并由子代理自证（见上段「压缩后的路由持久性」）。
 >
 > **出处（这是 DSH 的会话级授权，不是本工作流自设的约束）**：机制在 `@deepseek-ai/dsh-tool-subagent` 的 Host 设置 `subagent-model-selection-settings`——会话创建时把 `allowedModels` 写成 `subagent/model-selection-policy` 投影事件，派发时 `assertAllowedModelSelection` 逐一比对精确路由。只有两态：名单启用 = 只允许精确列表；名单关闭或未挂载 = **只允许父会话当前 provider/model**（无 allow-all 形态，核查至上游 0.2.3-alpha.2 仍如此）。因此删掉名单不会解除限制、只会退化成仅父路由——保留名单并手工维护是当前唯一合理形态；把新模型加进 profile 路由后要被子代理显式选中，仍需同步加进 `allowedModels`（会话创建时读取，新会话生效）。
 >

@@ -2,9 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { defaultMappingPath, loadMapping } from '../lib/mapping.mjs';
+import { deriveSnapshotRoutes } from '../lib/snapshot.mjs';
 import { EXEC_ENV_LINE, makeChange, makeProject, makeSkillsRoot, rmrf, runBin, tasksDoc, tempDir } from './helpers.mjs';
 
 let counter = 0;
+const mapping = loadMapping(defaultMappingPath());
+const expectedRoutes = deriveSnapshotRoutes(mapping);
+const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function setup({ tasks, materials = true, designExtra = null } = {}) {
   const project = makeProject();
@@ -46,17 +51,86 @@ test('preflight-apply：写快照、当前组与 writer/执行环境', () => {
     const snapshotFile = path.join('/tmp/spec-flow', fixture.change, 'routing.md');
     assert.equal(fs.existsSync(snapshotFile), true);
     const snapshotText = fs.readFileSync(snapshotFile, 'utf8');
-    for (const key of ['apply=', 'apply_fallback=', 'vision=', 'verify=', 'engine=', 'parallelism=', 'source=', 'written=']) {
-      assert.match(snapshotText, new RegExp(key.replace('=', '='), 'm'), key);
+    for (const key of [
+      'apply_light',
+      'apply_light_fallback',
+      'apply_standard',
+      'apply_standard_fallback',
+      'apply_heavy',
+      'apply_heavy_fallback',
+      'vision',
+      'verify',
+    ]) {
+      assert.match(snapshotText, new RegExp(`^- ${key}=${esc(expectedRoutes[key])}$`, 'm'), key);
     }
+    for (const key of ['engine=', 'parallelism=', 'source=', 'written=']) {
+      assert.ok(snapshotText.includes(key), key);
+    }
+    assert.doesNotMatch(snapshotText, /^- apply=/m);
+    assert.doesNotMatch(snapshotText, /^- apply_fallback=/m);
 
     const present = runBin('preflight-apply', ['--change', fixture.change, '--repo', fixture.project], { cwd: fixture.project, env });
     assert.equal(present.code, 0);
     assert.match(present.stdout, /snapshot=present stage=apply/);
+    assert.match(present.stdout, /snapshot=present stage=apply apply=pool\(light,standard,heavy\) verify=/);
 
     const check = runBin('route-check', ['--snapshot', snapshotFile], { cwd: fixture.project });
     assert.equal(check.code, 0);
     assert.match(check.stdout, /VERDICT ok-static/);
+  } finally {
+    cleanup(fixture);
+  }
+});
+
+test('preflight-apply：--model apply= 整池扁平写扁平快照，只读摘要为单路由', () => {
+  const fixture = setup();
+  try {
+    const env = { DSH_SKILLS_ROOT: fixture.skillsRoot };
+    const override = 'zai/glm-5.3-flash';
+    const written = runBin(
+      'preflight-apply',
+      ['--change', fixture.change, '--repo', fixture.project, '--write-snapshot', '--model', `apply=${override}`],
+      { cwd: fixture.project, env },
+    );
+    assert.equal(written.code, 0);
+    assert.match(written.stdout, /VERDICT ready/);
+    assert.match(written.stdout, /snapshot=written/);
+    const snapshotFile = path.join('/tmp/spec-flow', fixture.change, 'routing.md');
+    const text = fs.readFileSync(snapshotFile, 'utf8');
+    assert.match(text, new RegExp(`^- apply=${esc(override)}$`, 'm'));
+    assert.match(text, /^- apply_fallback=none$/m);
+    assert.doesNotMatch(text, /^- apply_(light|standard|heavy)(_fallback)?=/m);
+    assert.match(text, /^- vision=/m);
+    assert.match(text, /^- verify=/m);
+    assert.match(text, /source=--model/);
+    assert.match(text, /overrides=apply/);
+
+    const present = runBin('preflight-apply', ['--change', fixture.change, '--repo', fixture.project], { cwd: fixture.project, env });
+    assert.equal(present.code, 0);
+    assert.match(present.stdout, new RegExp(`snapshot=present stage=apply apply=${esc(override)} verify=`));
+
+    const check = runBin('route-check', ['--snapshot', snapshotFile], { cwd: fixture.project });
+    assert.equal(check.code, 0);
+    assert.match(check.stdout, /VERDICT ok-static/);
+    assert.match(check.stdout, /covered=4/);
+  } finally {
+    cleanup(fixture);
+  }
+});
+
+test('preflight-apply：--model apply= 越界白名单 → mismatch exit 1 且报告 apply=', () => {
+  const fixture = setup();
+  try {
+    const env = { DSH_SKILLS_ROOT: fixture.skillsRoot };
+    const result = runBin(
+      'preflight-apply',
+      ['--change', fixture.change, '--repo', fixture.project, '--write-snapshot', '--model', 'apply=zai/does-not-exist'],
+      { cwd: fixture.project, env },
+    );
+    assert.equal(result.code, 1);
+    assert.match(result.stdout, /VERDICT mismatch/);
+    assert.match(result.stdout, /snapshot=written/);
+    assert.match(result.stdout, /!ROUTE snapshot apply=zai\/does-not-exist static=missing-in-allowedModels/);
   } finally {
     cleanup(fixture);
   }

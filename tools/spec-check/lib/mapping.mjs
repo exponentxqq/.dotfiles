@@ -142,18 +142,81 @@ export function parseFlowValue(src, { file = '', line = 0 } = {}) {
 
 const ROUTE_TOKEN = /^[\w.\-]+$/;
 
+/** 池档位固定集合（由轻到重；顺序即快照序列化顺序）。 */
+export const TIERS = Object.freeze(['light', 'standard', 'heavy']);
+/** 池缺省目标档。 */
+export const DEFAULT_TIER = 'standard';
+
+/** 池路由判定：route?.pool 为非空普通对象。 */
+export function isPoolRoute(route) {
+  const pool = route?.pool;
+  if (!pool || typeof pool !== 'object' || Array.isArray(pool)) return false;
+  const proto = Object.getPrototypeOf(pool);
+  if (proto !== Object.prototype && proto !== null) return false;
+  return Object.keys(pool).length > 0;
+}
+
+/** 按 TIERS 顺序返回已配置档；非池返回 []。 */
+export function configuredTiers(route) {
+  if (!isPoolRoute(route)) return [];
+  return TIERS.filter((tier) => Object.prototype.hasOwnProperty.call(route.pool, tier));
+}
+
+/** 池成员集合 `${provider}/${model}`：各档主路由 ∪ 各档 fallback；非池返回空 Set。 */
+export function poolMemberSet(route) {
+  const members = new Set();
+  if (!isPoolRoute(route)) return members;
+  for (const tier of TIERS) {
+    const tierRoute = route.pool[tier];
+    if (!tierRoute || typeof tierRoute !== 'object' || Array.isArray(tierRoute)) continue;
+    if (tierRoute.provider && tierRoute.model) members.add(`${tierRoute.provider}/${tierRoute.model}`);
+    const fallback = tierRoute.fallback;
+    if (fallback && typeof fallback === 'object' && fallback.provider && fallback.model) {
+      members.add(`${fallback.provider}/${fallback.model}`);
+    }
+  }
+  return members;
+}
+
 function scalarString(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function normalizeRoute(key, raw, { file, line }) {
+function normalizePool(key, raw, ctx) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ParseError(`模型键 ${key} 的 pool 必须是映射对象`, ctx);
+  }
+  const tiers = Object.keys(raw);
+  if (tiers.length === 0) throw new ParseError(`模型键 ${key} 的 pool 不能为空`, ctx);
+  for (const tier of tiers) {
+    if (!TIERS.includes(tier)) {
+      throw new ParseError(`模型键 ${key} 的 pool 含未知档名 ${tier}（只支持 ${TIERS.join('|')}）`, ctx);
+    }
+  }
+  const pool = {};
+  for (const tier of TIERS) {
+    if (!Object.prototype.hasOwnProperty.call(raw, tier)) continue;
+    pool[tier] = normalizeRoute(`${key}.${tier}`, raw[tier], ctx);
+  }
+  return { pool };
+}
+
+function normalizeRoute(key, raw, { file, line }, { allowPool = false } = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new ParseError(`模型键 ${key} 的值必须是映射对象`, { file, line });
   }
+  const canPool = allowPool && key === 'apply';
+  const allowedFields = canPool ? ['provider', 'model', 'fallback', 'pool'] : ['provider', 'model', 'fallback'];
   for (const field of Object.keys(raw)) {
-    if (!['provider', 'model', 'fallback'].includes(field)) {
+    if (!allowedFields.includes(field)) {
       throw new ParseError(`模型键 ${key} 含未知字段 ${field}`, { file, line });
     }
+  }
+  if (raw.pool !== undefined) {
+    if (raw.provider !== undefined || raw.model !== undefined || raw.fallback !== undefined) {
+      throw new ParseError(`模型键 ${key} 的 pool 与 provider/model/fallback 互斥，不能同时出现`, { file, line });
+    }
+    return normalizePool(key, raw.pool, { file, line });
   }
   const provider = scalarString(raw.provider);
   const model = scalarString(raw.model);
@@ -212,6 +275,17 @@ function readBlockRoute(lines, start, file, parentIndent) {
     } else if (field === 'provider' || field === 'model') {
       if (!rest) throw new ParseError(`${field} 缺少值`, { file, line: i + 1 });
       entry[field] = rest;
+    } else if (field === 'pool') {
+      if (rest.startsWith('{')) {
+        entry.pool = parseFlowValue(rest, { file, line: i + 1 });
+      } else if (rest === '') {
+        const nested = readPoolBlock(lines, i + 1, file, indent);
+        entry.pool = nested.entry;
+        i = nested.next;
+        continue;
+      } else {
+        throw new ParseError('pool 的值形状不支持（需内联 {} 或块状）', { file, line: i + 1 });
+      }
     } else {
       throw new ParseError(`路由块出现未知字段 ${field}`, { file, line: i + 1 });
     }
@@ -220,8 +294,40 @@ function readBlockRoute(lines, start, file, parentIndent) {
   return { entry, next: i };
 }
 
+function readPoolBlock(lines, start, file, parentIndent) {
+  const pool = {};
+  let i = start;
+  while (i < lines.length) {
+    const raw = lines[i];
+    if (isIgnorable(raw)) {
+      i += 1;
+      continue;
+    }
+    const indent = indentOf(raw);
+    if (indent <= parentIndent) break;
+    const match = raw.match(/^\s+([A-Za-z][\w-]*)\s*:\s*(.*)$/);
+    if (!match) throw new ParseError('pool 块内出现无法解析的行', { file, line: i + 1 });
+    const tier = match[1];
+    const rest = stripComment(match[2]).trim();
+    if (Object.prototype.hasOwnProperty.call(pool, tier)) {
+      throw new ParseError(`pool 出现重复档 ${tier}`, { file, line: i + 1 });
+    }
+    if (rest.startsWith('{')) {
+      pool[tier] = parseFlowValue(rest, { file, line: i + 1 });
+      i += 1;
+    } else if (rest === '') {
+      const block = readBlockRoute(lines, i + 1, file, indent);
+      pool[tier] = block.entry;
+      i = block.next;
+    } else {
+      throw new ParseError(`pool 档 ${tier} 的值形状不支持（需块状或内联 {}）`, { file, line: i + 1 });
+    }
+  }
+  return { entry: pool, next: i };
+}
+
 /**
- * @returns {{models: Map<string, {provider: string, model: string, fallback: null|{provider: string, model: string}}>,
+ * @returns {{models: Map<string, {provider: string, model: string, fallback: null|{provider: string, model: string}} | {pool: Record<string, {provider: string, model: string, fallback: null|{provider: string, model: string}}>}>,
  *            engine: string, parallelism: number}}
  */
 export function parseMapping(text, { file = 'spec-workflow.yaml' } = {}) {
@@ -261,11 +367,11 @@ export function parseMapping(text, { file = 'spec-workflow.yaml' } = {}) {
         const entryRest = stripComment(entryMatch[2]).trim();
         if (models.has(modelKey)) throw new ParseError(`重复的模型键 ${modelKey}`, { file, line: i + 1 });
         if (entryRest.startsWith('{')) {
-          models.set(modelKey, normalizeRoute(modelKey, parseFlowValue(entryRest, { file, line: i + 1 }), { file, line: i + 1 }));
+          models.set(modelKey, normalizeRoute(modelKey, parseFlowValue(entryRest, { file, line: i + 1 }), { file, line: i + 1 }, { allowPool: modelKey === 'apply' }));
           i += 1;
         } else if (entryRest === '') {
           const block = readBlockRoute(lines, i + 1, file, indent);
-          models.set(modelKey, normalizeRoute(modelKey, block.entry, { file, line: i + 1 }));
+          models.set(modelKey, normalizeRoute(modelKey, block.entry, { file, line: i + 1 }, { allowPool: modelKey === 'apply' }));
           i = block.next;
         } else {
           throw new ParseError(`模型键 ${modelKey} 的值形状不支持（需块状或内联 {}）`, { file, line: i + 1 });
