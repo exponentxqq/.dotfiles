@@ -8,7 +8,7 @@
 
 ### Requirement: 分步自检入口
 
-系统 SHALL 在 `tools/spec-check/` 提供七个按步骤分开的只读入口：`preflight-plan`、`preflight-flow`、`preflight-apply`、`preflight-done`、`route-check`、`dispatch`、`recover`；SHALL NOT 以单一 `--stage` 开关合并四个步骤；入口 SHALL 由共享 `lib/` 解析、各自只承担本步骤的检查与 `VERDICT`。`dispatch` SHALL 从路由快照输出本轮派发的 `provider`/`model`、可复制 `args=` 与只含路由键和快照路径的提示首行，并在快照缺失、键缺失或快照与映射过期（快照 `source` 非 `--model`）时分别报告 `unchecked`、`mismatch`、`mismatch`；快照 `source=--model` SHALL NOT 判为过期。
+系统 SHALL 在 `tools/spec-check/` 提供七个按步骤分开的只读入口：`preflight-plan`、`preflight-flow`、`preflight-apply`、`preflight-done`、`route-check`、`dispatch`、`recover`；SHALL NOT 以单一 `--stage` 开关合并四个步骤；入口 SHALL 由共享 `lib/` 解析、各自只承担本步骤的检查与 `VERDICT`。`dispatch` SHALL 从路由快照输出本轮派发的 `provider`/`model`、可复制 `args=` 与只含路由键和快照路径的提示首行，并在快照缺失、键缺失或快照与映射过期时分别报告 `unchecked`、`mismatch`、`mismatch`；快照 `source=--model` 且覆盖键含 `apply` SHALL NOT 判过期（仅他键覆盖仍按映射判定）。`dispatch` SHALL 支持 `--tier`（池快照必填），池档契约见「dispatch 池档取参与池成员过期判定」。
 
 #### Scenario: 四步各一入口
 
@@ -58,10 +58,22 @@
 
 `route-check` SHALL 同时核对映射（含 `fallback` 与 `--model` 覆盖）⊆ 会话授权面（经 `--authorized-stdin` 传入 `list_subagent_models` 输出）与 ⊆ profile `allowedModels`；授权面不可用时 SHALL 显式降级为 `ok-static` 并留痕，SHALL NOT 静默视为已核对；SHALL 支持 `--image-key` 报告图片能力与来源。
 
+池形态映射 SHALL 全量核对（各档主路由 ∪ 各档 fallback 逐项参与两道比对与 provider 清点）。`--model apply=<p/m>` 覆盖池映射时 SHALL 只输出单条 `apply` 路由（无池档项）；扁平映射下 `--model apply=` 的输出 SHALL 与既有行为一致（含映射 fallback 项）。`--image-key` SHALL 接受扁平键与池档键（`apply.<档>`）；池形态映射下裸 `--image-key apply` SHALL 报参数错误并列出可用池档键。
+
 #### Scenario: 两道比对
 
 - **WHEN** 映射与 `--model` 覆盖已确定且授权面可解析
 - **THEN** 逐键输出映射路由是否同时在会话授权面与 profile 白名单内
+
+#### Scenario: 池全量核对
+
+- **WHEN** 映射 apply 为池形态且授权面可解析
+- **THEN** 逐档输出各档主路由与 fallback 的核对结果，池任一成员缺白名单/授权即 `mismatch`
+
+#### Scenario: 整池扁平只出单条
+
+- **WHEN** 对池形态映射传入 `--model apply=<p/m>`
+- **THEN** 路由核对只输出单条 `key=apply` 的 `--model` 覆盖项；对扁平映射传同样参数时输出保持既有形状
 
 #### Scenario: 授权面缺失
 
@@ -75,7 +87,7 @@
 
 #### Scenario: 图片能力
 
-- **WHEN** 传入 `--image-key vision`
+- **WHEN** 传入 `--image-key vision` 或 `--image-key apply.<档>`
 - **THEN** 报告该键路由的 `image=yes|no|unknown` 与来源（profile 显式声明或内置 pi-ai 数据）
 
 #### Scenario: 快照路由也在白名单
@@ -87,6 +99,8 @@
 
 `recover` SHALL 输出 `SEGMENT`、tasks 勾选与当前组、登记簿 v4 active/stalled、路由快照、两材料落档副本、worktree 匹配与 git 事实；`preflight-apply`/`recover` SHALL 输出当前最小编号未完成组的组标题与本组未勾选任务原文（有行数与字符上限），`parse=partial` 时 SHALL 要求回读 `tasks.md`；legacy 登记簿 SHALL 明示且不臆测 active。
 
+只读快照摘要 SHALL 区分形态：池形态以 `apply=pool(<已配置档列表>)` 摘要、扁平形态保持既有单路由值显示；登记簿 v4.1 行的 `tier` 字段 SHALL 原样透出供恢复核对。
+
 #### Scenario: 恢复段判定
 
 - **WHEN** 变更未落档、已落档未完成、已归档或任务全勾
@@ -96,6 +110,11 @@
 
 - **WHEN** `tasks.md` 存在最小编号未完成组
 - **THEN** 报告输出该组标题与本组未勾选任务原文（含验证句续行），并标注 `source=tasks.md parse=ok`
+
+#### Scenario: 池快照摘要
+
+- **WHEN** 快照为池形态且入口为只读模式
+- **THEN** 摘要行显示 `apply=pool(light,standard,heavy)` 形态与档列表，不逐档展开路由值
 
 #### Scenario: 解析不完整
 
@@ -111,6 +130,8 @@
 
 `preflight-apply`/`recover` SHALL 默认只读；仅显式 `--write-snapshot` 时 SHALL 由映射 + `--model` 覆盖派生并写入 `/tmp/spec-flow/<change>/routing.md`，SHALL 拒绝该前缀之外的路径；写后 SHALL 支持 `route-check --snapshot` 校验，重写 SHALL 保留并追加 history。
 
+池形态映射派生 SHALL 逐档写池键（含各档 fallback 或 `none`）；`--model apply=` 覆盖 SHALL 写扁平快照（无池键）；派生 SHALL 在 meta 记录被覆盖键列表；写入遇混合形态（扁平键与池键并存）SHALL 拒绝且不落文件；形态切换重写 SHALL 追加形态切换 history。
+
 #### Scenario: 默认只读
 
 - **WHEN** 未传 `--write-snapshot`
@@ -119,7 +140,7 @@
 #### Scenario: 显式写快照
 
 - **WHEN** 传入 `--write-snapshot` 且目标位于 `/tmp/spec-flow/<change>/`
-- **THEN** 写入含 `apply`/`apply_fallback`/`vision`/`verify`/`engine`/`parallelism`/`source`/`written` 的快照，并在重写时追加 history
+- **THEN** 写入含池键（或扁平键）、`vision`/`verify`/`engine`/`parallelism`/`source`/`written` 的快照，并在重写时追加 history
 
 #### Scenario: 越界拒绝
 
@@ -130,6 +151,16 @@
 
 - **WHEN** 快照写入完成
 - **THEN** `route-check --snapshot` 能核对其中路由是否可派发，失配以非 0 退出
+
+#### Scenario: 整池扁平派生
+
+- **WHEN** 池形态映射下传入 `--model apply=<p/m>` 写快照
+- **THEN** 快照为扁平形态且 history 记录形态切换
+
+#### Scenario: 混合形态写入拒绝
+
+- **WHEN** 待写快照同时含扁平 `apply` 键与任一池键
+- **THEN** 以 exit 2 拒绝写入且不落文件，报告混合形态
 
 ### Requirement: 自检不可用与降级
 
@@ -168,3 +199,32 @@
 
 - **WHEN** `dsh/spec-workflow.yaml` 或 `dsh/profiles/web/cordis.patch.yml` 的形状变化导致解析失败
 - **THEN** 守卫测试先失败，提示需更新解析器或文档
+
+### Requirement: dispatch 池档取参与池成员过期判定
+
+`dispatch` 在池形态快照下 SHALL 以 `--key apply --tier <档>` 取参：缺 `--tier`（提示可用档位）、非法档名、非池快照传 `--tier`、非 `apply` 键传 `--tier`、直接以 `--key apply_<档>` 取参均 SHALL 报参数错误（exit 2）；目标档键缺失 SHALL 报 `mismatch`（exit 1）。池路由过期判定 SHALL 按池成员：快照路由 ∈ 映射池（各档主路由 ∪ 各档 fallback）即不过期；池外路由或快照与映射形态不一致（池↔扁平；`source=--model` 且覆盖键含 `apply` 的扁平快照除外）SHALL 报 `mismatch`；混合形态快照（扁平键与池键并存）SHALL 报无法评估（exit 2）。池形态输出 SHALL 含 `tier=<档>` 行与提示首行 `路由键=apply/<档>`；扁平输出 SHALL 保持既有形状。
+
+#### Scenario: 池快照按档取参
+
+- **WHEN** 快照为池形态且以 `--key apply --tier <档>` 取参
+- **THEN** 输出该档路由的 `args=`、`tier=<档>` 行与提示首行 `路由键=apply/<档>`
+
+#### Scenario: 池快照缺档位参数被拒
+
+- **WHEN** 池形态快照下未传 `--tier`、传入非法档名、非池快照传 `--tier`，或直接 `--key apply_<档>`
+- **THEN** 以 exit 2 报参数错误并给出正确用法，不自行取默认档
+
+#### Scenario: 池成员过期判定
+
+- **WHEN** 池形态快照的某档路由被逐档回退改写后仍在映射池内
+- **THEN** 取参判 `ready` 不报过期；路由不在池内或快照与映射形态不一致时（显式整池扁平除外）报 `mismatch`
+
+#### Scenario: 仅其他键覆盖的扁平快照仍判过期
+
+- **WHEN** 扁平快照 `source=--model` 但覆盖键列表不含 `apply`（如仅 `vision` 覆盖），且映射已改池形态
+- **THEN** 取参仍按映射判过期并报 `mismatch`，提示重建快照，不得作为已扁平快照放行
+
+#### Scenario: 混合形态快照被拒
+
+- **WHEN** 快照同时含扁平 `apply` 键与任一 `apply_<档>` 键
+- **THEN** 以 exit 2 报无法评估，不输出派发参数，提示重建快照
