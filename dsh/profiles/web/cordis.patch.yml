@@ -32,7 +32,12 @@
         # 仅保留 deepseek 系列与 Kimi K3
         models:
           - id: deepseek-v4-pro
+          # 服务端 2026-12-14 起把该 ID 重指向 1214 版（能力/价格等字段随 ID 走、未变，已对照
+          # /models 元数据核实）；内置 pi-ai 目录 name 停留在 "DeepSeek V4.1 Flash 1017"，
+          # 显式覆盖 name 跟随当前版本。请求模型 ID 不变，spec-workflow 路由与
+          # subagent 白名单无需改动。dsh/pi-ai 目录收录 1214 名后本覆盖与之等价、可留可删。
           - id: deepseek-v4.1-flash
+            name: DeepSeek V4.1 Flash 1214
           - id: kimi-k3
       zai-coding-cn:
         apiKeyEnv: ZAI_CODING_CN_API_KEY
