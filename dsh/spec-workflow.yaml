@@ -17,9 +17,9 @@ models:
     model: glm-5.4
     fallback: { provider: deepseek-official, model: deepseek-flash } # 异家兜底
   lineB:
-    provider: zai-coding-cn
-    model: glm-5.4
-    fallback: { provider: deepseek-official, model: deepseek-flash }
+    provider: deepseek-official
+    model: deepseek-flash
+    fallback: { provider: opencode-go, model: deepseek-v4.1-flash }
   panel:
     provider: zai-coding-cn
     model: glm-5.4
