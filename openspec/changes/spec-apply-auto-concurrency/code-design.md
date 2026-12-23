@@ -333,3 +333,27 @@ export function windowLines(parsed, registry, { parallelism = 3, maxTasks = 12, 
 - 未触发、降档依据：未触发（正常派发）；无降档；质疑线无上浮（无翻案级）
 
 1.75 未触发：C1 不成立——触达面为 skill 文档/规格 delta/零依赖 node 脚本，无页面、组件、布局或视觉改版（命中排除表「纯后端 / CLI / 配置 / 脚本」行）。
+
+---
+
+## 附：修订记录（2026-12-23，外部变更影响审核）
+
+**触发**：期间归档变更 `spec-apply-model-pool-routing` 改变了本设计落档时的基准（skill 文档、主规格、映射文件、spec-check 脚本均有改动）。用户要求重审规划；结论「需要调整，全部为事实性吸收」。
+
+**锚点漂移对照**（执行期以当前文件现读为准）：
+
+| 锚 | 落档时 | 现状 | 结论 |
+| --- | --- | --- | --- |
+| `execution.md:8` 组间串行 | :8 | :8 原文未变 | 仍有效 |
+| `coordination.md` §2/§3/§4/§8/§9 | 节号 18-133 | 节号结构未变；§2 增 `tier` 字段行、§3 派发序含判档、§4 第 0 条为池自证 | 节号仍有效；T3 改动按 v4.1 基底叠加 |
+| `lib/registry.mjs:49` 路径错位 | :49 | :49 未修 | A1 修正仍必要 |
+| `preflight-apply.mjs:136`/`recover.mjs:138` readRegistry | :136/:137 | :136/:138 | A1 落点行号 +1~2，行为不变 |
+| 其余 T5/T10–T15 行号锚 | 落档时行号 | 已漂移（model-pool 改 2–96 行不等） | 执行期按行为描述定位，不按行号 |
+
+**长度基线更新**（② 证据锚「文件头实测基线」过时）：execution.md 8262→**8186**（已回阈值内，仍需为窗口内容腾空间）；coordination.md 6332→**6383**（余量 68→**17 cp**，T3 压缩压力加大，§1/§5/§7 压缩来源不变）；spec-apply SKILL 4389→4657；failure-modes 3423→4261；routing.md 7727（新增本文件改动事实）；spec-workflow SKILL 7225→7478；spec-plan SKILL/planning 未变。
+
+**delta 基准合并**（已应用到 specs/）：spec-apply delta「登记簿 v4 路由审计与漂移处置」以 model-pool 后正文为基底（池 `tier` 字段、`POOL-MEMBER` 留痕、legacy 放行句全保留）+ 波次收口改写，场景补齐至 5；spec-self-check delta 补「池快照摘要」场景与池摘要正文句。
+
+**设计适配**（已应用到 design/tasks）：波次内逐任务判档 `dispatch --key apply --tier <档>` 取参（池形态下同波任务可异档）；登记簿 v4.1 基底叠加 `src=receipt`/`DEPENDENCY-NOT-READY`；routing.md 已池化、维持「不做」；`范围：` 引导精确到文件粒度（spec-plan delta 场景已补，防同目录假冲突损失并发）。
+
+**省时目标核查**（用户要求）：主收益=跨组无冲突并发（真实变更多数任务写范围不相交，直接倍增吞吐）✓；已拍板取舍=波次制队头阻塞（Q2，A13 留痕）；执行期可调保守点=A10 孙代理名额/A16 目录级范围假冲突（本修订已通过「精确到文件」引导缓解）/收口串行验证。七项决策不变。

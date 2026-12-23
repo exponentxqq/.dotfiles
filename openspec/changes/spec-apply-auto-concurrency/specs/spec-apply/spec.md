@@ -202,12 +202,12 @@ subagent 引擎 SHALL 以单一登记簿 `/tmp/spec-flow/<change>/progress.md`�
 
 ### Requirement: 登记簿 v4 路由审计与漂移处置
 
-执行半程登记簿 SHALL 升 v4：每行新增 `route=<provider>/<model>|inherit` 审计字段；`inherit` SHALL 仅用于映射为空或三档回退②并记原因；`reason` SHALL 可承载 `ROUTE-DRIFT actual=<模型>` 与 `DEPENDENCY-NOT-READY missing=<…> count=<n>`。主会话 SHALL 在波次收口核对回执首行与登记行 `route`；发生漂移 SHALL 留痕并修正后续派发，SHALL NOT 因此重跑验证句与 diff 已核对通过的任务（用户另有指示除外）。v3 登记簿与无快照路径 SHALL 视为 legacy，SHALL NOT 阻断在途变更。
+执行半程登记簿 SHALL 升 v4：每行新增 `route=<provider>/<model>|inherit` 审计字段；`inherit` 仅用于映射为空或三档回退②并记原因；`reason` SHALL 可承载 `ROUTE-DRIFT actual=<模型>`、`DEPENDENCY-NOT-READY missing=<…> count=<n>` 与 `POOL-MEMBER actual=<模型>`。主会话 SHALL 波次收口核对回执首行与登记行 `route`；漂移 SHALL 留痕修正后续派发，SHALL NOT 重跑验证句与 diff 已核对通过的任务（用户另有指示除外）。v3 与无快照路径视为 legacy，SHALL NOT 阻断在途变更。池形态派发行另含 `tier=<light|standard|heavy>`（实际派发档，与 `route=` 并列；缺档取档时两档一并留痕）；扁平与 `--model apply=` 整池扁平派发不要求 `tier`，旧行缺 `tier` 视为 legacy；池成员自证但实际模型非本档路由 SHALL 留痕、不重派。
 
 #### Scenario: 组收尾核对回执自证
 
 - **WHEN** 本波任务回执到达并进入波次收口核对
-- **THEN** 主会话比对回执首行 `ROUTE-ACK`/`ROUTE-MISMATCH` 与登记行 `route`，失配按失败模式处置
+- **THEN** 主会话比对回执首行 `ROUTE-ACK`/`ROUTE-MISMATCH` 与登记行 `route`/`tier`，失配按失败模式处置
 
 #### Scenario: 漂移不重跑已合格任务
 
@@ -218,6 +218,16 @@ subagent 引擎 SHALL 以单一登记簿 `/tmp/spec-flow/<change>/progress.md`�
 
 - **WHEN** 登记行出现 `route=inherit`
 - **THEN** 该行原因须为映射为空或三档回退②，否则视为登记违规并修正
+
+#### Scenario: 池形态登记含档位
+
+- **WHEN** 池形态派发一个任务
+- **THEN** 登记行含 `tier=<档>` 与 `route=<该档路由>`；缺档取档时判档档与实际档同时留痕
+
+#### Scenario: 池内非本档留痕不重派
+
+- **WHEN** 回执自证为池成员但实际模型非本档路由
+- **THEN** 登记行 `reason=POOL-MEMBER actual=<模型>` 留痕，任务照常核对勾选，不重派
 
 ### Requirement: 执行入口自检与批量任务提取
 

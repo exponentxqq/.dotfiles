@@ -2,9 +2,11 @@
 
 ## Context
 
-spec-apply 的批次循环骨架以「组 = 编号最小的未完成组」推进：组内可并发派发（上限 `parallelism`，现值 8）、组间严格串行（`agent/skills/spec-apply/refs/execution.md:8`）。组序由 spec-plan 落档时按审核批次划分（`agent/skills/spec-plan/SKILL.md` §七②「组间串行」），不承载写冲突信息——写范围（scope）重叠判据已存在于登记簿协议（`coordination.md` §2 前缀判据）。自检脚本按「当前组」输出（`tools/spec-check/lib/artifacts.mjs` 的 `currentGroupLines`），且脚本读登记簿路径与 skill 实际写入路径存在既有错位（`lib/registry.mjs:49` 注释 `/tmp/spec-flow/` vs 实现 `openspec/changes/<change>/`）。平台事实：subagent 在线上限 8、完成通知自动递送、子代理不能直问用户（DELEGATED_CALLER）。
+spec-apply 的批次循环骨架以「组 = 编号最小的未完成组」推进：组内可并发派发（上限 `parallelism`，现值 8）、组间严格串行（`agent/skills/spec-apply/refs/execution.md:8`）。组序由 spec-plan 落档时按审核批次划分（`agent/skills/spec-plan/SKILL.md` §七②「组间串行」），不承载写冲突信息——写范围（scope）重叠判据已存在于登记簿协议（`coordination.md` §2 前缀判据）。自检脚本按「当前组」输出（`tools/spec-check/lib/artifacts.mjs` 的 `currentGroupLines`），且脚本读登记簿路径与 skill 实际写入路径存在既有错位（`lib/registry.mjs:49` 注释 `/tmp/spec-flow/` vs 实现 `openspec/changes/<change>/`，model-pool 变更后仍未修）。平台事实：subagent 在线上限 8、完成通知自动递送、子代理不能直问用户（DELEGATED_CALLER）。
 
-规划材料（权威细节）：同目录 `code-design.md`（阶段 1.7 代码设计，含触达面 T1–T21、接口签名与逐组要点）与 `decisions.md`（阶段 1.5 收敛留痕 + DQ1–DQ4 拍板）。
+**2026-12-23 修订**：期间归档变更 `spec-apply-model-pool-routing` 已改变基准——登记簿升 **v4.1**（新增 `tier=<light|standard|heavy>` 档位字段，池形态派发必填、扁平不要求、旧行缺视为 legacy 放行）；`apply` 键池化三档、dispatch 派发取参变为**逐任务判档**（`dispatch --key apply --tier <档>`，池成员自证 `POOL-MEMBER` 放行不重派）；长度基线变为 execution.md 8186 / coordination.md 6383（余量仅 17 cp）/ spec-apply SKILL 4657 / failure-modes 4261 / routing.md 7727 / spec-workflow SKILL 7478。本变更的设计适配：波次内**逐任务判档**取参（每任务 `--tier` 可异档）、登记簿在 v4.1 基底上叠加 `src=receipt` 中间态与 `DEPENDENCY-NOT-READY` 延后（不新增状态机状态、不动 `tier` 字段语义）；routing.md 已池化重写（7727 cp），本变更维持不改（其「每批 dispatch 带 `--tier`」节奏与波次调度正交）。execution.md:8 的组间串行表述与 coordination §2/§3 节号结构未变，其余行号锚以当前文件为准（见 code-design.md 修订记录）。
+
+规划材料（权威细节）：同目录 `code-design.md`（阶段 1.7 代码设计，含触达面 T1–T21、接口签名与逐组要点）与 `decisions.md`（阶段 1.5 收敛留痕 + DQ1–DQ4 拍板 + 2026-12-23 修订审核）。
 
 ## Goals / Non-Goals
 
@@ -43,6 +45,7 @@ spec-apply 的批次循环骨架以「组 = 编号最小的未完成组」推进
 | 5 | 口径 = 三文档统一 + team 按波次窗口跨组发布（与 subagent 同构，`blocked_by`/`write_scopes` 与登记簿 scope 同源） | 阶段 1.5 Q4 + DQ4=a（质疑 A2 否掉「一次发布全部」） |
 | 6 | tasks.md 任务行新增 `范围：<仓内相对路径,逗号分隔>`（零写仓 `范围：无`；禁 brace/glob/绝对路径/`..`；旧变更 legacy 组序回退） | DQ1=a + 质疑 A4 |
 | 7 | 超长文件借重写压缩回 ≤8192（execution.md、spec-plan SKILL.md），coordination.md 守 3800–6400 等量压缩 | DQ2=a |
+| 8 | model-pool 适配：波次内**逐任务判档**取参（`dispatch --key apply --tier <档>`，池形态下每任务可异档）；登记簿 v4.1 基底叠加 `src=receipt`/`DEPENDENCY-NOT-READY`（不动 `tier` 字段语义）；routing.md 已池化维持不改；`范围：` 引导精确到文件粒度（防同目录假冲突损失并发——省时核查产出） | 2026-12-23 修订审核（事实性吸收，无新拍板项） |
 
 ### 关键实现决策（摘 code-design ④，含质疑修正）
 
