@@ -4,7 +4,7 @@
 
 ### Requirement: 编排自检与恢复摘要脚本
 
-spec-workflow SHALL 以 `preflight-flow` 采集 OpenSpec 根、git 事实与所需 skill 存在性，以 `recover` 输出恢复摘要（`SEGMENT`、tasks 勾选、就绪窗口或在途波（legacy 为当前组）、登记簿、路由快照、工件、worktree、git 事实）；SHALL 按 `SEGMENT` 进行判段路由；恢复协议原有三方对齐判断与红线 SHALL 保留，脚本 SHALL 只提供事实而不替代判断；脚本不可用时 SHALL 回退人工检查并留痕。
+spec-workflow SHALL 以 `preflight-flow` 采集 OpenSpec 根、git 事实与所需 skill 存在性，以 `recover` 输出恢复摘要（`SEGMENT`、tasks 勾选、就绪窗口（`WINDOW`/`TASK`/`DEFER`，legacy 回退 `GROUP`/`TASK`）或在途波（`WINDOW active=`）、登记簿、路由快照、工件、worktree、git 事实）；SHALL 按 `SEGMENT` 进行判段路由；恢复协议原有三方对齐判断与红线 SHALL 保留，脚本 SHALL 只提供事实而不替代判断；脚本不可用时 SHALL 回退人工检查并留痕。
 
 #### Scenario: 开工自检
 
@@ -14,7 +14,7 @@ spec-workflow SHALL 以 `preflight-flow` 采集 OpenSpec 根、git 事实与所�
 #### Scenario: 恢复摘要
 
 - **WHEN** 新轮次、`/compact` 后、会话重启或用户说「继续」
-- **THEN** 以 `recover` 输出重建进度与就绪窗口（legacy 变更为当前组），在途波先收口，按 `SEGMENT` 路由到 spec-plan/spec-apply/spec-done
+- **THEN** 以 `recover` 输出重建进度与就绪窗口（legacy 回退 `GROUP`/`TASK`），在途波先收口（`active+src=receipt` 先核对回填再收口），按 `SEGMENT` 路由到 spec-plan/spec-apply/spec-done
 
 #### Scenario: 三方对齐判断仍由编排层做
 
@@ -29,4 +29,4 @@ spec-workflow SHALL 以 `preflight-flow` 采集 OpenSpec 根、git 事实与所�
 #### Scenario: 恢复摘要含就绪窗口
 
 - **WHEN** auto 模式执行中变更被接续或压缩后继续
-- **THEN** `recover` 输出 `WINDOW`（或 `WINDOW active=` 在途态）行与三态 `NEXT`（在途先收口/从就绪窗口继续/legacy 从组继续），lead 据此决定收口或派下一波
+- **THEN** `recover` 输出 `WINDOW`（就绪窗口 `WINDOW active=0 tasks=<k> ids=<…> parallel=<p>` 或在途波 `WINDOW active=<n> received=<m>`）行与三态 `NEXT`（在途先核对回填收口/从就绪窗口继续/legacy 从组继续），lead 据此决定收口或派下一波

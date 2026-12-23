@@ -40,7 +40,7 @@ description: 固定 spec 驱动开发工作流的统一编排入口——四段�
 | 异常、边界、失败 | [failure-modes.md](refs/failure-modes.md) —— 处置表主体（红线见第十节） |
 | 执行期展开 | 读 **spec-apply** 的 SKILL.md 与 refs/（execution/routing/failure-modes）——执行半程唯一权威源 |
 
-**压缩后恢复速查**（红线级）：进度只认**三方对齐**（工件+勾选态+提交历史）；**绝不重跑已完成任务**，从最小编号未完成组继续（第五节）。
+**压缩后恢复速查**（红线级）：进度只认**三方对齐**（工件+勾选态+提交历史）；**绝不重跑已完成任务**，从就绪窗口继续（第五节）。
 
 ## 二、前置检查
 
@@ -60,14 +60,14 @@ description: 固定 spec 驱动开发工作流的统一编排入口——四段�
 
 **恢复协议（任何时刻生效：新轮次、`/compact` 之后、会话重启之后、用户说「继续」）**：
 
-1. **先跑恢复摘要（首选）**：`node /home/xuqinqin/develop/dotfiles/tools/spec-check/bin/recover.mjs --change <change>`，读 `SEGMENT` / `GROUP`+`TASK` / `registry` / `snapshot` / `worktree` / `git` 段（有界输出，不全文读 `tasks.md`、`progress.md`）。`VERDICT unchecked` 或 exit 2（脚本缺失、`parse=partial`、登记簿不可解析）→ **人工兜底**：`openspec status --change <change> --json`（`status` 不收位置参数，用 `--all --json`）→ 读 `tasks.md` 勾选态 → `git log --oneline`，注明「脚本未校验」。
+1. **先跑恢复摘要（首选）**：`node /home/xuqinqin/develop/dotfiles/tools/spec-check/bin/recover.mjs --change <change>`，读 `SEGMENT` / `WINDOW`+`TASK`（legacy 为 `GROUP`+`TASK`）/ `registry` / `snapshot` / `worktree` / `git` 段（有界输出，不全文读 `tasks.md`、`progress.md`）。`VERDICT unchecked` 或 exit 2（脚本缺失、`parse=partial`、登记簿不可解析）→ **人工兜底**：`openspec status --change <change> --json`（`status` 不收位置参数，用 `--all --json`）→ 读 `tasks.md` 勾选态 → `git log --oneline`，注明「脚本未校验」。
 2. **进度事实来源**：脚本可用时以 `recover` 的 `tasks=` / `git=` 为准；不可用才手工读 `tasks.md` 勾选态与 `git log --oneline` 批次提交。
-3. 三方对齐：**工件 + 勾选态 + 提交历史**；勾选但无验证证据 → 回退为未完成并报告；**提交对不上时以现存 diff 为准**（`auto` 收尾才提交，未提交**属预期**）：跑该任务验证句，通过即**保持勾选**、不重派。**登记簿核对**：`/tmp/spec-flow/<change>/progress.md`（v4；v3 可读、legacy 不阻断，细则见 spec-apply refs/coordination.md §2）有在途条目且未勾选 → 以**条目状态 + 写范围落盘事实**判「在途/已丢」：`state=active` 且写范围内预期文件已出现 = 在途；零落盘且无上行无回执 = 已丢（先跑验证句：过则补勾、未过重派）；在途等回执、已丢才重派，禁止盲目重派双写（`job_list` 不得作为在途判据）。**路由快照核对**：读 `routing.md`（`recover` 的 `snapshot=` 给初值）；缺失或与当前阶段不符 → 当前半程按映射 + 笔记覆盖重建写回，**重建完成前不派发**；派发一律取自快照，不凭会话记忆。
+3. 三方对齐：**工件 + 勾选态 + 提交历史**；勾选但无验证证据 → 回退为未完成并报告；**提交对不上时以现存 diff 为准**（`auto` 收尾才提交，未提交**属预期**）：跑该任务验证句，通过即**保持勾选**、不重派。**登记簿核对**：`/tmp/spec-flow/<change>/progress.md`（v4；v3 可读、legacy 不阻断，细则见 spec-apply refs/coordination.md §2）有在途条目且未勾选 → 以**条目状态 + 写范围落盘事实**判「在途/已丢」：`state=active` 且写范围内预期文件已出现 = 在途；`active`+`src=receipt` = 回执已收、待波次收口——**先核对回填再收口**（对现存 diff 跑该任务验证句：过则勾选并置 `done`、不过按真实失败处置，不重派不轮询）；零落盘且无上行无回执 = 已丢（先跑验证句：过则补勾、未过重派）；在途等回执、已丢才重派，禁止盲目重派双写（`job_list` 不得作为在途判据）。**路由快照核对**：读 `routing.md`（`recover` 的 `snapshot=` 给初值）；缺失或与当前阶段不符 → 当前半程按映射 + 笔记覆盖重建写回，**重建完成前不派发**；派发一律取自快照，不凭会话记忆。
 4. **落档副本存在性检查**：`code-design.md` 与 `diff-matrix.md`（串行 `decisions.md`）须在变更目录——缺失且 `/tmp/spec-flow/<change>/` 原件在 → 从原件**补复制入变更目录并留痕**（随下次批次提交）；两者皆无 → 报告问用户，**不以 /tmp 幸存为默认**。
 5. **执行环境核对**：design.md 决策记录有执行环境块（隔离）时 → `git worktree list` 比对——worktree 在 → 续用（含装配核对，缺则补）；缺失但分支在 → 按 [worktree.md](refs/worktree.md) 重建+装配+三方对齐核对；均无 → 问用户。
-6. **判段路由**：以 `recover` 的 `SEGMENT` 为初值（plan/apply/done 与本节语义一致），再按重建结果确认——未落档 → 回规划（再加载 spec-plan 改工件）；已落档未完 → 路由 spec-apply（从最小编号未完成组继续）；已归档 → 路由 spec-done（收尾）。
-7. **绝不重跑已完成任务**；从「最小编号的未完成组」继续。
-8. 恢复后先输出一行进度摘要（`change / 已完成 N/M / 当前组 / 引擎 / 模式 / 路由 apply=<route> / 当前段 / 下一步`），字段取自 `recover` 报告与三方对齐结论。
+6. **判段路由**：以 `recover` 的 `SEGMENT` 为初值（plan/apply/done 与本节语义一致），再按重建结果确认——未落档 → 回规划（再加载 spec-plan 改工件）；已落档未完 → 路由 spec-apply（从就绪窗口继续）；已归档 → 路由 spec-done（收尾）。
+7. **绝不重跑已完成任务**；从就绪窗口继续（step 模式按组序）。
+8. 恢复后先输出一行进度摘要（`change / 已完成 N/M / 就绪窗口/在途波 / 引擎 / 模式 / 路由 apply=<route> / 当前段 / 下一步`），字段取自 `recover` 报告与三方对齐结论。
 9. 上下文一律从工件现读（specs、design、tasks），**不依赖对话记忆**。
 
 ## 六、执行半程（委托 spec-apply）

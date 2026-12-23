@@ -47,6 +47,10 @@ spec-apply 的批次循环骨架以「组 = 编号最小的未完成组」推进
 | 7 | 超长文件借重写压缩回 ≤8192（execution.md、spec-plan SKILL.md），coordination.md 守 3800–6400 等量压缩 | DQ2=a |
 | 8 | model-pool 适配：波次内**逐任务判档**取参（`dispatch --key apply --tier <档>`，池形态下每任务可异档）；登记簿 v4.1 基底叠加 `src=receipt`/`DEPENDENCY-NOT-READY`（不动 `tier` 字段语义）；routing.md 已池化维持不改；`范围：` 引导精确到文件粒度（防同目录假冲突损失并发——省时核查产出） | 2026-12-23 修订审核（事实性吸收，无新拍板项） |
 
+### 执行环境
+
+- 执行环境：直用主工作区。创建于 2026-12-23（衔接点判定：主工作区干净、检出分支即 feature/spec-apply-auto-concurrency、无并行 worktree，隔离判据未命中）
+
 ### 关键实现决策（摘 code-design ④，含质疑修正）
 
 - **D1 scope 源 = tasks.md `范围：` 字段**（登记簿 scope 仅作已登记任务复核/legacy 回退）；被否：读第三文件映射/预登记全任务/从描述猜。

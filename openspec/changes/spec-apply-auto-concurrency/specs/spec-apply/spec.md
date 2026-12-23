@@ -23,7 +23,7 @@
 
 ### Requirement: subagent 执行引擎
 
-默认引擎 SHALL 为 subagent：每任务由独立 fresh 具名子代理完成（`name=apply-<组>-<任务>`，重派加 `-r<n>`），提示 SHALL 自包含（任务描述、验收标准、design 该组实现要点逐字引用、写范围、栈对应 writer skill 加载指令——沿用阶段 1.7 栈识别结论点名 skill 名，豁免时注明依据），并 SHALL 注入协调协议段（≤15 行，见「subagent 运行协调」）；派发前 SHALL 在登记簿登记本波全部条目（含 name）；派发 SHALL 立即返回名称，完成通知自动送达；auto 模式按就绪窗口跨组并发、波次收口（见「就绪窗口调度」），step 模式保持组序；主会话 SHALL 以验证说明与变更差异核对通过后才标记完成。待决回送 SHALL 同实例续话优先，冷目标才重派一次；任务失败 SHALL 以 fresh 新名（`-r2`）重试一次，仍失败暂停当前波并报告。执行子代理 SHALL NOT 再派可写子代理；检索/分析/复核类 MAY 派只读孙代理，其产出由派发者核对。
+默认引擎 SHALL 为 subagent：每任务由独立 fresh 具名子代理完成（`name=apply-<组>-<任务>`，重派加 `-r<n>`），提示 SHALL 自包含（任务描述、验收标准、design 该组实现要点逐字引用、写范围、栈对应 writer skill 加载指令——沿用阶段 1.7 栈识别结论点名 skill 名，豁免时注明依据），并 SHALL 注入协调协议段（≤15 行，见「subagent 运行协调」）；派发前 SHALL 在登记簿登记本波全部条目（含 name）；派发 SHALL 立即返回名称，完成通知自动送达；auto 模式按就绪窗口跨组并发、波次收口（见「就绪窗口调度」「波次收口与依赖延后」），step 模式保持组序；主会话 SHALL 以验证句与变更差异核对通过后才勾选 tasks.md。待决回送 SHALL 同实例续话优先，冷目标才重派一次；任务失败 SHALL 以 fresh 新名（`-r2`）重试一次，仍失败暂停当前波并报告。执行子代理 SHALL NOT 再派可写子代理；检索/分析/复核类 MAY 派只读孙代理，其产出由派发者核对。
 
 #### Scenario: 执行提示携带设计要点
 
@@ -37,7 +37,7 @@
 
 #### Scenario: 产出未通过核对
 
-- **WHEN** 波次收口验证中某任务不满足其验证说明
+- **WHEN** 波次收口验证中某任务不满足其验证句
 - **THEN** auto 模式下主会话派修复后重新核对；step 模式下向用户呈现问题等裁决
 
 #### Scenario: 任务失败
@@ -67,7 +67,7 @@
 
 ### Requirement: team 执行引擎
 
-执行半程 SHALL 支持可选 team 引擎，前置为**根会话开启 Team 模式**（用户在会话菜单操作，模型不能自开；未开启或用户拒绝 SHALL 回退 subagent 并留痕）。开启后 lead SHALL 以 `team_task_create` 把**波次就绪窗口（跨组）**发布到共享任务板（任务卡含 `write_scopes` 与 `blocked_by`），并以具名子代理派发 implementer；implementer SHALL 按当前 revision 以 CAS 认领任务卡后执行；任务卡 SHALL 含与 subagent 引擎同款的 writer skill 加载指令；审核反馈以消息送达对应成员；成员待决问题由 Lead 代问后回送同一成员；`apply` 路由 SHALL 同样应用；成员不可用 SHALL 以续话补正或重派一次，仍不可用降级 subagent。Team 模式无成员数上限，仅受任务板 `maxTasks` 约束；并发名额与 subagent 引擎同池，SHALL NOT 以并发为由切换引擎。
+执行半程 SHALL 支持可选 team 引擎，前置为**根会话开启 Team 模式**（用户在会话菜单操作，模型不能自开；未开启或用户拒绝 SHALL 回退 subagent 并留痕）。开启后 lead SHALL 以 `team_task_create` 把**波次就绪窗口（跨组）**发布到共享任务板（任务卡含 `write_scopes` 与 `blocked_by`），并以具名子代理派发 implementer；implementer SHALL 按当前 revision 以 CAS 认领任务卡后执行；任务卡 SHALL 含与 subagent 引擎同款的 writer skill 加载指令；审核反馈以消息送达对应成员；成员待决问题由 Lead 代问后回送同一成员；`apply` 路由 SHALL 同样应用；成员不可用 SHALL 以续话补正或重派一次，仍不可用降级 subagent。Team 模式无成员数上限，在线并发受 `maxActiveSubagents` 与映射 `parallelism` 约束（两引擎同池），SHALL NOT 以并发为由切换引擎。
 
 #### Scenario: 逐 task 审核下修复
 
@@ -139,7 +139,7 @@
 
 ### Requirement: 执行期留痕与工件维护
 
-某组全部任务在波次收口验证通过并勾选后 SHALL 先核对本组任务全部勾选(漏勾先补跑该任务验证说明核对再勾)才进工件维护与停留呈证,并 SHALL 把变更工件同步到终态:`code-design.md` 对应任务组段 SHALL 更新为终形态(含实测事实、被否方案与验收数据),组段终形态化以落档副本在变更目录为前提,缺失 SHALL 按恢复协议处置,SHALL NOT 以 /tmp 原件替代维护;执行期新证实的项目级运行规则 SHALL 以编号条目留痕(tasks.md 附录或 diff-matrix 执行期章),条目 SHALL 自包含,推翻前裁定 SHALL 在前条标注并重跑连锁同步;过程证据 SHALL 落易失目录,不入库不进提交。
+某组全部任务在波次收口验证通过并勾选后 SHALL 先核对本组任务全部勾选(漏勾先补跑该任务验证句核对再勾)才进工件维护与停留呈证,并 SHALL 把变更工件同步到终态:`code-design.md` 对应任务组段 SHALL 更新为终形态(含实测事实、被否方案与验收数据),组段终形态化以落档副本在变更目录为前提,缺失 SHALL 按恢复协议处置,SHALL NOT 以 /tmp 原件替代维护;执行期新证实的项目级运行规则 SHALL 以编号条目留痕(tasks.md 附录或 diff-matrix 执行期章),条目 SHALL 自包含,推翻前裁定 SHALL 在前条标注并重跑连锁同步;过程证据 SHALL 落易失目录,不入库不进提交。
 
 #### Scenario: 组段终形态化
 
@@ -149,7 +149,7 @@
 #### Scenario: 组收尾勾选核对
 
 - **WHEN** 某组全部任务在波次收口验证通过进入收尾
-- **THEN** 先确认本组任务全部勾选(漏勾先补核对验证说明再勾),再进工件维护与呈证
+- **THEN** 先确认本组任务全部勾选(漏勾先补核对验证句再勾),再进工件维护与呈证
 
 #### Scenario: 留痕条目含连锁面
 
@@ -202,7 +202,7 @@ subagent 引擎 SHALL 以单一登记簿 `/tmp/spec-flow/<change>/progress.md`�
 
 ### Requirement: 登记簿 v4 路由审计与漂移处置
 
-执行半程登记簿 SHALL 升 v4：每行新增 `route=<provider>/<model>|inherit` 审计字段；`inherit` 仅用于映射为空或三档回退②并记原因；`reason` SHALL 可承载 `ROUTE-DRIFT actual=<模型>`、`DEPENDENCY-NOT-READY missing=<…> count=<n>` 与 `POOL-MEMBER actual=<模型>`。主会话 SHALL 波次收口核对回执首行与登记行 `route`；漂移 SHALL 留痕修正后续派发，SHALL NOT 重跑验证句与 diff 已核对通过的任务（用户另有指示除外）。v3 与无快照路径视为 legacy，SHALL NOT 阻断在途变更。池形态派发行另含 `tier=<light|standard|heavy>`（实际派发档，与 `route=` 并列；缺档取档时两档一并留痕）；扁平与 `--model apply=` 整池扁平派发不要求 `tier`，旧行缺 `tier` 视为 legacy；池成员自证但实际模型非本档路由 SHALL 留痕、不重派。
+执行半程登记簿 SHALL 升 v4：每行新增 `route=<provider>/<model>|inherit` 审计字段；`inherit` 仅用于映射为空或三档回退②并记原因；`reason` SHALL 可承载 `ROUTE-DRIFT actual=<模型>`、`DEPENDENCY-NOT-READY missing=<…> count=<n>` 与 `POOL-MEMBER actual=<模型>`。主会话 SHALL 波次收口核对回执首行与登记行 `route`；漂移 SHALL 留痕修正后续派发，SHALL NOT 重跑验证句与 diff 已核对通过的任务（用户另有指示除外）。v3 与无快照路径视为 legacy，SHALL NOT 阻断在途变更。池形态派发行另含 `tier=<light|standard|heavy>`（实际派发档，与 `route=` 并列；缺档取档时两档一并留痕）；扁平与 `--model apply=` 整池扁平不要求 `tier`，旧行缺 `tier` 视为 legacy 放行；池成员自证但实际模型非本档路由 SHALL 留痕、不重派。
 
 #### Scenario: 组收尾核对回执自证
 
@@ -231,7 +231,7 @@ subagent 引擎 SHALL 以单一登记簿 `/tmp/spec-flow/<change>/progress.md`�
 
 ### Requirement: 执行入口自检与批量任务提取
 
-spec-apply SHALL 以 `preflight-apply` 校验四件套、tasks 勾选、两材料落档副本、执行环境块、路由快照与登记簿；接续时 SHALL 以 `recover` 重建事实并按其 `SEGMENT` 继续；SHALL 使用脚本输出的就绪窗口任务行（`WINDOW`/`TASK`/`DEFER`，legacy 为当前组 `GROUP` 行）派发，`parse=partial` 时 SHALL 回读 `tasks.md`；缺 `范围：` 的未勾选任务 SHALL 报 `!SCOPE` 且不入自动窗口；脚本输出 SHALL NOT 替代 `tasks.md` 的权威地位。
+spec-apply SHALL 以 `preflight-apply` 校验四件套、tasks 勾选、两材料落档副本、执行环境块、路由快照与登记簿；接续时 SHALL 以 `recover` 重建事实并按其 `SEGMENT` 继续；auto 模式 SHALL 使用脚本输出的就绪窗口任务行（`WINDOW`/`TASK`/`DEFER`，legacy 为 `GROUP` 行）派发，step 模式保持组序派发；`parse=partial` 时 SHALL 回读 `tasks.md`；缺/非法 `范围：` 的未勾选任务 SHALL 报 `!SCOPE` 且不入自动窗口；脚本输出 SHALL NOT 替代 `tasks.md` 的权威地位。
 
 #### Scenario: 入口校验
 
@@ -246,7 +246,7 @@ spec-apply SHALL 以 `preflight-apply` 校验四件套、tasks 勾选、两材�
 #### Scenario: 当前组提取
 
 - **WHEN** 进入某波次派发（tasks.md 携带 `范围：` 字段）
-- **THEN** 使用脚本输出的 `WINDOW`/`TASK`/`DEFER` 行构造派发提示，不凭会话记忆拼任务；legacy 变更回退当前组 `GROUP` 行
+- **THEN** 使用脚本输出的 `WINDOW`/`TASK`/`DEFER` 行构造派发提示，不凭会话记忆拼任务；legacy 变更回退 `GROUP` 行
 
 #### Scenario: 解析不完整
 
@@ -262,7 +262,7 @@ spec-apply SHALL 以 `preflight-apply` 校验四件套、tasks 勾选、两材�
 
 ### Requirement: 就绪窗口调度
 
-auto 模式下执行半程 SHALL 以就绪窗口调度任务派发：以 tasks.md 每任务行的 `范围：<仓内相对路径,逗号分隔>`（零写仓写 `范围：无`；禁 brace/glob/绝对路径/`..`）为写范围唯一机械来源；按组序扫描未完成任务，写范围与窗口内已选任务、登记簿在途 active 条目均无重叠（前缀判据）才入窗，冲突任务自动延后；窗口任务数 SHALL ≤ 映射 `parallelism` 且与在线子代理上限相容；派发前 SHALL 先登记全窗口再并发；旧变更无 `范围：` SHALL 走 legacy 组序回退，SHALL NOT 阻断在途；缺/非法 `范围：` SHALL 报 `!SCOPE` 不入窗、不猜。step-task/step-group 模式 SHALL 保持组序派发，不启用就绪窗口。
+auto 模式下执行半程 SHALL 以就绪窗口调度任务派发：以 tasks.md 每任务行的 `范围：<仓内相对路径,逗号分隔>`（零写仓写 `范围：无`；禁 brace/glob/绝对路径/`..`）为写范围唯一来源（登记簿 `scope` 仅复核/legacy 回退），窗口行由脚本输出 `WINDOW`/`TASK`/`DEFER`（legacy `GROUP`）；按组序扫描未完成任务，写范围与窗口内已选任务无重叠（前缀判据）才入窗，冲突任务自动延后；波次在途（登记簿 active）时不计算下一窗口；窗口任务数 SHALL ≤ 映射 `parallelism` 与 `maxActiveSubagents` 较小者；派发前 SHALL 先登记全窗口再并发；tasks.md 全无 `范围：` 的旧变更 SHALL 走 legacy 组序回退，SHALL NOT 阻断在途；缺/非法 `范围：` SHALL 报 `!SCOPE` 不入窗、不猜。step-task/step-group 模式 SHALL 保持组序派发，不启用就绪窗口。
 
 #### Scenario: 跨组并发窗口
 
@@ -282,7 +282,7 @@ auto 模式下执行半程 SHALL 以就绪窗口调度任务派发：以 tasks.m
 #### Scenario: legacy 变更回退组序
 
 - **WHEN** 在途变更的 tasks.md 任务行全部无 `范围：` 字段
-- **THEN** 脚本输出 legacy 当前组行，执行按组序继续，不阻断、不报错
+- **THEN** 脚本输出 legacy `GROUP` 行，执行按组序继续，不阻断、不报错
 
 #### Scenario: 缺范围不猜
 
@@ -291,7 +291,7 @@ auto 模式下执行半程 SHALL 以就绪窗口调度任务派发：以 tasks.m
 
 ### Requirement: 波次收口与依赖延后
 
-auto 模式执行 SHALL 以波次推进：每波=就绪窗口派发→全部回执→收口；回执到达即做轻核对（diff stat、回执首行自证、回执验证输出摘要），勾选 SHALL 待波次收口干净窗口验证（逐任务验证句+diff）通过后才执行；波次收口验证失败的任务不勾选、按失败纪律处置；某组全部任务收口验证通过并勾选后触发该组收尾。依赖未就绪的任务失败 SHALL 判依赖类延后：登记 `void`+`reason=DEPENDENCY-NOT-READY`（不消耗重试名额），下一波重算窗口自动再入窗；上一波报缺的产出所属任务已勾选、本波仍报缺时 SHALL 转真实失败纪律（fresh `-r2` 重试一次，仍失败暂停当前波并报告）；依赖传播期内的等待 SHALL NOT 计为失败。
+auto 模式执行 SHALL 以波次推进：每波=就绪窗口派发→全部回执→收口；回执到达即做轻核对（diff stat、回执首行自证、回执验证输出摘要），勾选 SHALL 待波次收口干净窗口验证（逐任务验证句+diff）通过后才执行；波次收口验证失败的任务不勾选、按真实失败纪律处置；某组全部任务收口验证通过并勾选后触发该组收尾。依赖未就绪的任务失败 SHALL 判依赖类延后：登记 `void`（`src=receipt`）+`reason=DEPENDENCY-NOT-READY missing=<…> count=<n>`（`count` 仅延后次数留痕、不作判据、不消耗重试名额），下一波重算窗口自动再入窗；上一波报缺的产出所属任务已勾选、本波仍报缺时 SHALL 转真实失败纪律（fresh `-r2` 重试一次，仍失败暂停当前波并报告）；依赖传播期内的等待 SHALL NOT 计为失败。
 
 #### Scenario: 回执轻核对即时勾选延后
 
@@ -301,7 +301,7 @@ auto 模式执行 SHALL 以波次推进：每波=就绪窗口派发→全部回�
 #### Scenario: 波次收口验证通过才勾选
 
 - **WHEN** 本波全部回执收齐且在途清零
-- **THEN** 干净窗口逐任务跑验证句+diff，通过才勾选 tasks.md 并置登记行 done；失败任务不勾选按失败纪律处置
+- **THEN** 干净窗口逐任务跑验证句+diff，通过才勾选 tasks.md 并置登记行 done；失败任务不勾选按真实失败纪律处置
 
 #### Scenario: 依赖未就绪延后不耗重试
 
@@ -310,10 +310,10 @@ auto 模式执行 SHALL 以波次推进：每波=就绪窗口派发→全部回�
 
 #### Scenario: 产出已就绪仍缺转真实失败
 
-- **WHEN** 上一波报缺的产出所属任务已勾选，本波该任务仍报同一缺项
+- **WHEN** 上一波报缺的产出所属任务已勾选，本波该任务仍报缺
 - **THEN** 转真实失败纪律：fresh 新名重试一次，仍失败暂停当前波并报告
 
 #### Scenario: 依赖传播不误判
 
 - **WHEN** 依赖链上的前置任务尚未完成，后置任务连续多波报依赖未就绪
-- **THEN** 传播期内不转失败纪律、不计数惩罚，等待前置勾选后自然就绪
+- **THEN** 传播期内不转失败纪律、不耗重试名额，等待前置勾选后自然就绪

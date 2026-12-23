@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// 执行入口自检（spec-apply §二）：四件套/两材料、当前组与任务、执行环境、快照、
-// 登记簿、writer 记录。默认只读；仅 --write-snapshot 时写 /tmp/spec-flow/<change>/routing.md。
+// 执行入口自检（spec-apply §二）：四件套/两材料、就绪窗口（WINDOW/TASK/DEFER，legacy 回退 GROUP/TASK）、
+// 执行环境、快照、登记簿（/tmp/spec-flow/<change>/progress.md）、writer 记录。
+// 默认只读；仅 --write-snapshot 时写 /tmp/spec-flow/<change>/routing.md。
 import path from 'node:path';
 import { ArgsError, parseArgs, parseModelOverride } from '../lib/args.mjs';
 import { Report, main } from '../lib/report.mjs';
 import { findChange, listChanges } from '../lib/openspec.mjs';
 import { findSkillsRoots } from '../lib/skills.mjs';
-import { currentGroupLines, readChange } from '../lib/artifacts.mjs';
+import { computeWindow, readChange, windowLines } from '../lib/artifacts.mjs';
 import { readRegistry } from '../lib/registry.mjs';
 import { deriveSnapshotRoutes, describeApplyRoutes, readSnapshot, snapshotPathFor, writeSnapshot } from '../lib/snapshot.mjs';
 import { loadMapping } from '../lib/mapping.mjs';
@@ -20,6 +21,9 @@ const USAGE = `用法：preflight-apply.mjs --change <变更名> [选项]
   --snapshot <路径>      指定快照路径（只读时有则核对，写入时作为目标）
   --model <键>=<provider>/<模型>  派生快照时的主路由覆盖（可重复，仅 apply/vision/verify 有意义；apply 为池形态时整池扁平为单路由（写扁平快照）；vision/verify 覆盖主路由）
   --help                 显示本帮助
+
+并行度取快照 meta.parallelism（缺/非法按 3），--write-snapshot 时取映射 parallelism；
+输出就绪窗口行（WINDOW/TASK/DEFER；legacy 回退 GROUP/TASK），登记簿读 /tmp/spec-flow/<change>/progress.md。
 
 退出码 0 通过 / 1 确定问题 / 2 无法评估。详见 tools/spec-check/README.md。`;
 
@@ -112,10 +116,33 @@ await main(async () => {
   }
   report.kv('tasks', `${info.tasks.total} checked=${info.tasks.checked} unchecked=${info.tasks.unchecked}`);
 
-  // 当前组 + 本组未勾选任务原文（动态预算，保证总行数 ≤ 25）
+  // 就绪窗口事实提前就绪：登记簿读 /tmp/spec-flow/<change>/（A1；--snapshot 取其所在目录），
+  // 并行度取快照 meta.parallelism（整数 1..64，缺/非法按 3）；--write-snapshot 时取映射 parallelism。
+  const target = args.get('snapshot', snapshotPathFor(change));
+  const registry = readRegistry(path.dirname(target));
+  const writeSnapshotMode = args.has('write-snapshot');
+  let mapping = null;
+  let snapshot = null;
+  let parallelism = 3;
+  if (writeSnapshotMode) {
+    mapping = loadMapping();
+    parallelism = mapping.parallelism;
+  } else {
+    snapshot = readSnapshot(target);
+    const rawParallelism = snapshot.meta?.parallelism;
+    const parsedParallelism =
+      typeof rawParallelism === 'string' && /^\d+$/.test(rawParallelism) ? Number(rawParallelism) : NaN;
+    if (Number.isInteger(parsedParallelism) && parsedParallelism >= 1 && parsedParallelism <= 64) parallelism = parsedParallelism;
+  }
+
+  // 就绪窗口行（legacy 复用 GROUP/TASK）；动态预算：WINDOW + DEFER 行占位，maxTasks = budget - 3，保证总行数 ≤ 25
+  const window = computeWindow(info.tasks, registry, { parallelism });
   const budget = report.remaining(5);
-  const maxTasks = Math.min(12, Math.max(0, budget - 2));
-  for (const line of currentGroupLines(info.tasks, { maxTasks })) report.line(line);
+  const maxTasks = Math.min(12, Math.max(0, budget - 3));
+  for (const line of windowLines(info.tasks, registry, { parallelism, maxTasks })) report.line(line);
+  if (window.scopeUnknown.length > 0) {
+    report.problem('SCOPE', `missing ${window.scopeUnknown.join(',')}（回读 tasks.md 补范围或人工调度，不猜）`);
+  }
 
   if (!skillsRoot) {
     report.problem('SKILLS', 'root-missing（无法核对 writer skill；检查 ~/.agents/skills 或 DSH_SKILLS_ROOT）');
@@ -133,7 +160,6 @@ await main(async () => {
     report.problem('ENV', 'execution-environment-block-missing（按非隔离处理并如实告知，不假设曾隔离）');
   }
 
-  const registry = readRegistry(info.dir);
   if (!registry.exists) {
     report.line('registry=missing');
   } else if (registry.format === 'legacy') {
@@ -146,10 +172,8 @@ await main(async () => {
     return finish('unchecked', 2);
   }
 
-  const target = args.get('snapshot', snapshotPathFor(change));
   const routeBad = [];
-  if (args.has('write-snapshot')) {
-    const mapping = loadMapping();
+  if (writeSnapshotMode) {
     const overrides = new Map();
     for (const raw of args.all('model')) {
       const parsed = parseModelOverride(raw);
@@ -173,7 +197,6 @@ await main(async () => {
     }
     report.line(`snapshot=written path=${written.path} history=${written.history.length}`);
   } else {
-    const snapshot = readSnapshot(target);
     if (!snapshot.exists) {
       report.line(`snapshot=missing path=${target}`);
       report.problem('SNAPSHOT', 'missing（派发前先 --write-snapshot 生成；重建完成前不派发）');

@@ -71,11 +71,11 @@ models:
 | --- | --- | --- |
 | `preflight-plan` | OpenSpec 根、可选变更、git 脏文件、`openspec-propose`/`openspec-explore`/`grill-me` 能力 | `ready` / `openspec-uninitialized` / `store-unresolved` / `change-not-found` / `skills-missing` / `blocked` / `unchecked` |
 | `preflight-flow` | 同上 + `spec-plan`/`spec-apply`/`spec-done`/`openspec-verify-change`/`openspec-archive-change` | 同上 |
-| `preflight-apply` | 四件套、两材料、当前组与任务、执行环境块、路由快照（池/扁平派生、`--model` 整池扁平、`apply=` 摘要）、登记簿、writer 记录 | `ready` / `change-missing` / `change-archived` / `not-landed` / `tasks-empty` / `mismatch` / `unchecked` |
+| `preflight-apply` | 四件套、两材料、就绪窗口与任务、执行环境块、路由快照（池/扁平派生、`--model` 整池扁平、`apply=` 摘要）、登记簿、writer 记录 | `ready` / `change-missing` / `change-archived` / `not-landed` / `tasks-empty` / `mismatch` / `unchecked` |
 | `preflight-done` | 归档状态（`openspec list --json --all` + archive 目录）、任务勾选、执行环境、每仓 worktree/分支/脏文件、`--probe` 时的远端合并状态 | `archived` / `ready-archive` / `tasks-incomplete` / `change-missing` / `change-ambiguous` / `blocked` / `unchecked` |
 | `route-check` | 映射（含 fallback、池档 `apply.<档>`、`--model`、`--snapshot`）⊆ 会话授权面与 profile `allowedModels`；`--image-key` 读图能力（池档用 `apply.<档>`） | `ok` / `ok-static` / `providers` / `mismatch` / `authorized-unparsed` / `unchecked` |
 | `dispatch` | 读快照输出本轮派发的 `provider`/`model`、可复制 `args=`、提示首行（池形态按 `--tier` 取 `apply_<档>`）；核对快照与映射是否过期（池成员 STALE；`source=--model` 整池扁平除外） | `ready` / `mismatch` / `unchecked` |
-| `recover` | `SEGMENT`（plan/apply/done）、tasks 勾选与当前组、登记簿、快照、两材料、worktree、git 事实 | `plan` / `apply` / `done` / `change-missing` / `change-ambiguous` / `unchecked` |
+| `recover` | `SEGMENT`（plan/apply/done）、tasks 勾选与就绪窗口、登记簿、快照、两材料、worktree、git 事实 | `plan` / `apply` / `done` / `change-missing` / `change-ambiguous` / `unchecked` |
 
 ## 混合路由授权（route-check）
 
@@ -140,11 +140,19 @@ node /home/xuqinqin/develop/dotfiles/tools/spec-check/bin/dispatch.mjs --change 
 - 快照缺失 → exit 2（先 `preflight-apply --write-snapshot`）；`!KEY` / `!STALE` → exit 1，不按问题快照派发；未知/混合快照键 → `!SNAPSHOT` exit 2。
 - `inherit`（映射为空或回退②）输出 `args={}`，由子代理按快照 `inherit` 自证（池快照详见快照内自证契约）。
 
-## 恢复摘要与当前组
+## 恢复摘要与就绪窗口
 
-`recover` 一次输出：`SEGMENT` 判段（未落档 `plan` / 已落档未完成 `apply` / 已归档或任务全勾 `done`）、`tasks` 勾选数、当前最小编号未完成组的组标题与本组未勾选任务原文（含 `验证：` 续行）、登记簿（v4/legacy/missing）、快照（`snapshot=present` 含 `apply=` 摘要：池形态 `apply=pool(<快照中出现的档>)`，扁平形态为原值）、两材料、worktree 与 git 事实。
+`recover` 一次输出：`SEGMENT` 判段（未落档 `plan` / 已落档未完成 `apply` / 已归档或任务全勾 `done`）、`tasks` 勾选数、就绪窗口/在途波（三态见下）、登记簿（v4/legacy/missing）、快照（`snapshot=present` 含 `apply=` 摘要：池形态 `apply=pool(<快照中出现的档>)`，扁平形态为原值）、两材料、worktree 与 git 事实。登记簿与快照同目录 `/tmp/spec-flow/<change>/`（`progress.md` 与 `routing.md`），`preflight-apply`/`recover` 从此读。
 
-- 当前组任务上限 **12 行、每行 200 字符**；超出折叠为一行计数，`tasks.md` 仍是权威。
+就绪窗口三态（`preflight-apply` 与 `recover` 同口径）：
+
+- **窗口**（可派发）：`WINDOW active=0 tasks=<k> ids=<id,…> parallel=<p>` + 窗口 `TASK` 行（`ids=`/`TASK` 用 tasks.md 解析 id）；`NEXT=执行：再加载 spec-apply，从就绪窗口继续（不重跑已完成任务）`。跨组按 tasks.md 文件序选出写范围互不相交的任务；有延后时追加一行 `DEFER n=<k> ids=<id(conflict=<id>)|id(cap),…>`——`conflict=`=与已选任务 `范围：` 重叠、`cap`=已达 `parallelism`。
+- **active**（在途波）：登记簿有 `state=active` 条目 → `WINDOW active=<n> received=<m> tasks=<n> ids=…` + 活动 `TASK` 行（`received=`=其中已收回执 `src=receipt` 条数；`ids=`/`TASK` 用登记簿条目原文如 `T1.1@r2`）；`NEXT=执行：本波在途 <k>（等回执收口，不派下一波）`。
+- **legacy**（全 tasks.md 无 `范围：`）：回退原 `GROUP`/`TASK` 行（含 `验证：` 续行），`NEXT=执行：再加载 spec-apply，从组 <n> 继续（不重跑已完成任务）`；旧变更走组序，不阻断在途。
+
+- scope 来源：任务行 `范围：`，缺省回退登记簿该任务 scope；两处皆无（`missing`）或取值非法（`invalid`：花括号/glob/绝对路径/`..`）→ 该任务不入窗，报告 `!SCOPE missing|invalid <ids>（回读 tasks.md 补范围或人工调度，不猜）`；窗口为空且仍有未勾选任务时 lead 人工兜底。
+- `parallelism` 来源：快照 `meta.parallelism`（1..64 整数），缺/非法按 3；`--write-snapshot` 时取映射文件值；脚本不硬编码在线并发上限（skill 按在线上限与映射值取小执行）。
+- `TASK` 行上限 **12 行**（超出折叠为「…(+<k> 项未列出，见 tasks.md)」）；`WINDOW`/`TASK`/`DEFER` 单行 ≤ **200 字符**，超长截断；`tasks.md` 仍是权威。
 - `parse=partial` → `VERDICT unchecked` + exit 2：必须回读 `tasks.md`，不得只凭报告派发。
 - 登记簿无 v4 行 → `registry=legacy`，不推断 `active`/`stalled`，按 v3 人工读取。
 

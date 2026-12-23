@@ -21,23 +21,25 @@ description: spec 驱动工作流的执行半程——落档后批次执行：�
 
 ①**自检**：项目根跑 `node /home/xuqinqin/develop/dotfiles/tools/spec-check/bin/preflight-apply.mjs --change <变更名>`（首次执行段加 `--write-snapshot`），读 `VERDICT` 与 `!` 行：`ready` 继续；`not-landed`/`tasks-empty` 回规划；`change-missing`/`change-archived` 停下（归档走 done）；`mismatch` 按 [routing.md](refs/routing.md)；**exit 2/`unchecked`（含 `parse=partial`）→ 人工兜底、注明「脚本未校验」，不据此派发**。②**进度重建**：按 spec-workflow 恢复协议；独立进入自查三方对齐。③**模式与引擎**：`auto`/`step-task`/`step-group`；`subagent`（默认）/`team`（需用户开启 Team 模式，未开则回退并留痕）。④**执行环境**（`isolation=`）：有块按隔离（项目根/验证目录 = worktree，代码落 `feature/<change>`、工件落根仓），无块按非隔离；手册 = spec-workflow `refs/worktree.md`；材料缺失按恢复协议第 4 步补复制。⑤**能力自检**（`writer=`）：栈识别结论读 design.md，`writer=unknown` 重识别；失败按 [failure-modes.md](refs/failure-modes.md)。
 
-**压缩后恢复速查（红线级）**：进度只认三方对齐；**路由只认 `/tmp/spec-flow/<change>/routing.md` 快照**（缺失先按映射文件重建，重建前不派发）；绝不重跑已完成任务，从最小编号未完成组继续。
+**压缩后恢复速查（红线级）**：进度只认三方对齐；**路由只认 `/tmp/spec-flow/<change>/routing.md` 快照**（缺失先按映射文件重建，重建前不派发）；绝不重跑已完成任务，从就绪窗口继续（step 模式按组序）。
 
 ## 三、批次循环骨架
 
 ```
 while 存在未勾选任务:
-    组 = 编号最小的未完成组
-    每批先逐任务判档（判据唯一权威源 = [routing.md](refs/routing.md)）→ 跑 `dispatch --change <change> --key apply --tier <档>` 取 `args=`（池快照必填 tier；缺快照先 `preflight-apply --write-snapshot` 重建，重建前不派发；压缩后首轮必须重跑）
-    if 引擎 == subagent: 组内每任务派一个 fresh 子代理（同一条消息并发，上限 parallelism；provider/model 必传，原样复制 args）
-    else:                组内任务 team_task_create(subject, description, blocked_by[], write_scopes[]) 发布（卡含路由键+快照+自证句），具名 implementer（subagent(name=…, provider=…, model=…)）经 team_task_update(id, owner, revision) CAS 认领
-    主会话逐任务核对（验证句 + 读改动 + git diff + 回执首行 ROUTE-ACK）→ 通过才勾选 tasks.md
-    组收尾：路由核对 → 勾选核对（本组任务全 [x]）→ 工件维护（code-design 组段终形态化、R<n> 留痕）→ 按模式停留呈证 → 用户确认后才提交
+    定窗/定组：auto=就绪窗口（任务行 `范围：` 无重叠才同窗，冲突自动延后下一波；scopeUnknown 不入窗（`!SCOPE`），legacy 全无 `范围：` 回退组序）；step=编号最小的未完成组（保持组序）
+    逐任务判档（判据唯一权威源 = [routing.md](refs/routing.md)）→ 跑 `dispatch --change <change> --key apply --tier <档>` 取 `args=`（池快照必填 tier；缺快照先 `preflight-apply --write-snapshot` 重建，重建前不派发；压缩后首轮必须重跑）
+    if 引擎 == subagent: 窗口/组内每任务派一个 fresh 子代理（同一条消息并发，上限 parallelism；provider/model 必传，原样复制 args）
+    else:                窗口/组内任务 team_task_create(subject, description, blocked_by[], write_scopes[]) 发布（卡含路由键+快照+自证句），具名 implementer（subagent(name=…, provider=…, model=…)）经 team_task_update(id, owner, revision) CAS 认领
+    回执即轻核对：ROUTE-ACK + diff stat + 验证输出摘要
+    auto 波次制：每波全部回执 → 轻核对 → 波次收口（干净窗口逐任务核对验证句 + diff，通过才勾选）→ 下一波（不滚动补派；依赖未就绪失败延后重排、不耗重试名额）
+    step 组序：组内全部回执 → 主会话逐任务核对（验证句 + 读改动 + git diff + 回执首行 ROUTE-ACK）→ 通过才勾选 tasks.md
+    组收尾挂点（该组任务在波次收口全部验证通过并勾选后）：路由核对 → 勾选核对（本组任务全 [x]）→ 工件维护（code-design 组段终形态化、R<n> 留痕）→ 按模式停留呈证 → 用户确认后才提交
 ```
 
-**共同纪律**：主会话必须自己按**验证句 + diff** 核对，**核对通过才勾选**；**验收须干净窗口**（无并发构建、验证任务真实 executed 无 SKIPPED——展开见 [execution.md](refs/execution.md)）。
+**共同纪律**：**回执即轻核对**（ROUTE-ACK + diff stat + 验证输出摘要）；**波次收口在干净窗口逐任务核对**（验证句 + diff），**验证通过才勾选**；主会话必须自己按**验证句 + diff** 核对，**核对通过才勾选**；**验收须干净窗口**（无并发构建、验证任务真实 executed 无 SKIPPED——展开见 [execution.md](refs/execution.md)）。
 
-**协调纪律（仅 subagent 引擎）**：派发前核对登记簿全表与 `dispatch` 产物（`/tmp/spec-flow/<change>/routing.md`）——他人 `state=active` 的写范围一律让路；升级判据见 `coordination.md §9`（单条；只提示不自动切）；组内并发派发前先登记全批条目（含 `route=<快照值>`）并回填 `name`；每个 fresh 子代理的提示须粘贴 coordination.md §4 注入段全文。
+**协调纪律（仅 subagent 引擎）**：派发前核对登记簿全表与 `dispatch` 产物（`/tmp/spec-flow/<change>/routing.md`）——他人 `state=active` 的写范围一律让路；升级判据见 `coordination.md §9`（单条；只提示不自动切）；auto 就绪窗口（跨组）派发前先登记全窗口条目（含 `route=<快照值>`）并回填 `name`；每个 fresh 子代理的提示须粘贴 coordination.md §4 注入段全文。
 
 展开内容按消费时机外移 **refs/**：**阶段开工首读 [execution.md](refs/execution.md)（两引擎）**（编排、模式与提交、干净窗口、留痕、模板）；**阶段开工首读 [routing.md](refs/routing.md)，异常再读**（执行键路由、三步回退、白名单、读图、自检与快照）；**仅 subagent 引擎派发前查 [coordination.md](refs/coordination.md)**（登记簿、检查点、上行、注入段）；**异常先读 [failure-modes.md](refs/failure-modes.md)**。
 

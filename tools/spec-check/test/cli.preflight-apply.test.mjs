@@ -34,6 +34,12 @@ function cleanup({ project, skillsRoot, change }) {
   if (change) rmrf(path.join('/tmp/spec-flow', change));
 }
 
+function writeProgress(change, lines) {
+  const stage = path.join('/tmp/spec-flow', change);
+  fs.mkdirSync(stage, { recursive: true });
+  fs.writeFileSync(path.join(stage, 'progress.md'), `${lines.join('\n')}\n`);
+}
+
 test('preflight-apply：写快照、当前组与 writer/执行环境', () => {
   const fixture = setup();
   try {
@@ -205,4 +211,129 @@ test('preflight-apply：缺 --change 与 --help', () => {
   const help = runBin('preflight-apply', ['--help']);
   assert.equal(help.code, 0);
   assert.match(help.stdout, /用法：preflight-apply/);
+});
+
+test('preflight-apply：窗口 fixture 输出 WINDOW/TASK/DEFER（冲突与 cap 延后跨组）', () => {
+  const fixture = setup({
+    tasks: tasksDoc([
+      {
+        n: 1,
+        title: '第一组',
+        tasks: [
+          { id: '1.1', text: '已完成；范围：tools/spec-check/lib/a.mjs；验证：true', checked: true },
+          { id: '1.2', text: '改甲；范围：tools/spec-check/lib/a.mjs；验证：true' },
+          { id: '1.3', text: '改乙；范围：tools/spec-check/lib/a.mjs；验证：true' },
+          { id: '1.4', text: '改丙；范围：tools/spec-check/lib/b.mjs；验证：true' },
+        ],
+      },
+      {
+        n: 2,
+        title: '第二组',
+        tasks: [
+          { id: '2.1', text: '改丁；范围：tools/spec-check/lib/c.mjs；验证：true' },
+          { id: '2.2', text: '改戊；范围：tools/spec-check/lib/d.mjs；验证：true' },
+        ],
+      },
+    ]),
+  });
+  try {
+    const env = { DSH_SKILLS_ROOT: fixture.skillsRoot };
+    const result = runBin('preflight-apply', ['--change', fixture.change, '--repo', fixture.project], { cwd: fixture.project, env });
+    assert.equal(result.code, 0);
+    assert.match(result.stdout, /VERDICT ready/);
+    assert.match(result.stdout, /WINDOW active=0 tasks=3 ids=1\.2,1\.4,2\.1 parallel=3/);
+    assert.match(result.stdout, /^TASK 1\.2 /m);
+    assert.match(result.stdout, /^TASK 1\.4 /m);
+    assert.match(result.stdout, /^TASK 2\.1 /m);
+    assert.match(result.stdout, /^DEFER n=2 ids=1\.3\(conflict=1\.2\),2\.2\(cap\)$/m);
+    assert.doesNotMatch(result.stdout, /^GROUP /m);
+    assert.doesNotMatch(result.stdout, /^!SCOPE/m);
+    assert.ok(result.stdout.trimEnd().split('\n').length <= 25);
+  } finally {
+    cleanup(fixture);
+  }
+});
+
+test('preflight-apply：active 登记簿（src=receipt）输出 WINDOW active= 与活动任务', () => {
+  const fixture = setup({
+    tasks: tasksDoc([
+      {
+        n: 1,
+        title: '第一组',
+        tasks: [
+          { id: '1.1', text: '已完成；范围：tools/spec-check/lib/a.mjs；验证：true', checked: true },
+          { id: '1.2', text: '改甲；范围：tools/spec-check/lib/a.mjs；验证：true' },
+          { id: '1.3', text: '改乙；范围：tools/spec-check/lib/b.mjs；验证：true' },
+        ],
+      },
+    ]),
+  });
+  try {
+    writeProgress(fixture.change, [
+      '# 派发登记簿',
+      '- T1.2 | scope=tools/spec-check/lib/a.mjs | agent=apply-1 | state=active | at=2026-01-01T10:00+08:00 | src=receipt | route=opencode-go/deepseek-v4.1-flash | tier=standard | reason=',
+      '- T1.3 | scope=tools/spec-check/lib/b.mjs | agent=apply-2 | state=active | at=2026-01-01T10:00+08:00 | src=dispatch | route=opencode-go/deepseek-v4.1-flash | tier=standard | reason=',
+    ]);
+    const env = { DSH_SKILLS_ROOT: fixture.skillsRoot };
+    const result = runBin('preflight-apply', ['--change', fixture.change, '--repo', fixture.project], { cwd: fixture.project, env });
+    assert.equal(result.code, 0);
+    assert.match(result.stdout, /WINDOW active=2 received=1 tasks=2 ids=T1\.2,T1\.3/);
+    assert.match(result.stdout, /^TASK T1\.2 /m);
+    assert.match(result.stdout, /^TASK T1\.3 /m);
+    assert.doesNotMatch(result.stdout, /^DEFER /m);
+    assert.doesNotMatch(result.stdout, /^GROUP /m);
+    assert.ok(result.stdout.trimEnd().split('\n').length <= 25);
+  } finally {
+    cleanup(fixture);
+  }
+});
+
+test('preflight-apply：scopeUnknown 报 !SCOPE 且不猜入窗', () => {
+  const fixture = setup({
+    tasks: tasksDoc([
+      {
+        n: 1,
+        title: '第一组',
+        tasks: [
+          { id: '1.1', text: '改甲；范围：tools/spec-check/lib/a.mjs；验证：true' },
+          { id: '1.2', text: '缺范围；验证：true' },
+        ],
+      },
+      {
+        n: 2,
+        title: '第二组',
+        tasks: [{ id: '2.1', text: '改丁；范围：tools/spec-check/lib/b.mjs；验证：true' }],
+      },
+    ]),
+  });
+  try {
+    const env = { DSH_SKILLS_ROOT: fixture.skillsRoot };
+    const result = runBin('preflight-apply', ['--change', fixture.change, '--repo', fixture.project], { cwd: fixture.project, env });
+    assert.equal(result.code, 0);
+    assert.match(result.stdout, /VERDICT ready/);
+    assert.match(result.stdout, /WINDOW active=0 tasks=2 ids=1\.1,2\.1 parallel=3/);
+    const scopeLine = result.stdout.split('\n').find((line) => line.startsWith('!SCOPE'));
+    assert.ok(scopeLine, '应有 !SCOPE 问题行');
+    assert.match(scopeLine, /1\.2/);
+    assert.doesNotMatch(result.stdout, /^TASK 1\.2 /m);
+    assert.ok(result.stdout.trimEnd().split('\n').length <= 25);
+  } finally {
+    cleanup(fixture);
+  }
+});
+
+test('preflight-apply：legacy（无范围）回退 GROUP/TASK 且 ≤25 行', () => {
+  const fixture = setup();
+  try {
+    const env = { DSH_SKILLS_ROOT: fixture.skillsRoot };
+    const result = runBin('preflight-apply', ['--change', fixture.change, '--repo', fixture.project], { cwd: fixture.project, env });
+    assert.equal(result.code, 0);
+    assert.match(result.stdout, /GROUP 1 第一组/);
+    assert.match(result.stdout, /TASK 1\.2 待做/);
+    assert.doesNotMatch(result.stdout, /^WINDOW /m);
+    assert.doesNotMatch(result.stdout, /^DEFER /m);
+    assert.ok(result.stdout.trimEnd().split('\n').length <= 25);
+  } finally {
+    cleanup(fixture);
+  }
 });

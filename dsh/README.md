@@ -22,7 +22,7 @@ dsh 容器（`~/develop/docker`）通过 compose volume 把 `profiles/` 挂进�
 
 - 映射的宿主路径由 docker 仓库 `.env` 的 `DSH_HOST_PROFILES_PATH` 配置
 - dsh 在容器内读写的 `~/.dsh/profiles` 实际落盘到本仓库，改动双向即时可见
-- `node_modules/`、`.pnpm-store/`、`.plugin-manager/` 等运行产物会被 gitignore 忽略（依赖锁文件入库）
+- `node_modules/`、`.plugin-manager/` 等运行产物会被 gitignore 忽略（依赖锁文件入库）；历史 `.pnpm-store/` 已随 pnpm store 三端统一清理（2026-12-23），统一后不再生成
 - credentials、sessions、storages 等运行时数据仍在 `/data/dsh`（`DSH_HOST_DATA_PATH`），**不入库**
 
 > **重要**：`/data/dsh/profiles` 是容器内 `~/.dsh/profiles` 的嵌套挂载点，容器运行期间
@@ -155,9 +155,9 @@ openspec archive <change>           # 评审通过后归档
 | `bin/preflight-flow.mjs` | spec-workflow §二 | 同上 + `spec-plan`/`spec-apply`/`spec-done`/`openspec-verify-change`/`openspec-archive-change` |
 | `bin/route-check.mjs` | 四段共用 | 映射（含 fallback、`--model`、`--snapshot`；`apply` 池形态逐档展开，覆盖各档主路由与 fallback）⊆ 会话授权面与 profile `allowedModels`；`--image-key` 读图能力 |
 | `bin/dispatch.mjs` | spec-apply 派发 | 读快照输出本轮 `provider`/`model`、可复制 `args=` 与提示首行（池形态须传 `--tier <档>`，输出首行带 `tier=`、提示路由键 `apply/<档>`）；核对快照与映射是否过期（池形态按池成员判定，不看 `source`；仅 `--model apply=` 整池扁平的扁平快照例外，仅他键覆盖不豁免） |
-| `bin/preflight-apply.mjs` | spec-apply §二 | 四件套、两材料、当前组与任务、执行环境、路由快照、登记簿、writer 记录 |
+| `bin/preflight-apply.mjs` | spec-apply §二 | 四件套、两材料、就绪窗口与任务、执行环境、路由快照、登记簿、writer 记录 |
 | `bin/preflight-done.mjs` | spec-done §二 | 归档状态（`list --all` + archive 目录）、任务勾选、worktree/分支/脏文件、`--probe` 合并状态 |
-| `bin/recover.mjs` | spec-workflow §五恢复 | `SEGMENT`、当前组、登记簿、快照、两材料、worktree、git 事实 |
+| `bin/recover.mjs` | spec-workflow §五恢复 | `SEGMENT`、就绪窗口、登记簿、快照、两材料、worktree、git 事实 |
 
 **报告契约**：行式 `key=value` + `!` 问题行 + 末行 `VERDICT`；退出码 `0` 通过 / `1` 确定问题 / `2` 无法评估——`unchecked`、`parse-error` 永不视为通过，`parse=partial` 必须回读 `tasks.md`。报告有界：`preflight-*` ≤ 25 行、`route-check` ≤ 20 行、`dispatch` ≤ 12 行、`recover` ≤ 35 行且 ≤ 6KB，不打印文件全文。
 
@@ -165,7 +165,7 @@ openspec archive <change>           # 评审通过后归档
 
 **快照写入**：默认只读；仅 `preflight-apply --write-snapshot`（或 `recover --write-snapshot`，仅执行段）由映射 + `--model` 覆盖派生，原子写入 `/tmp/spec-flow/<change>/routing.md`，拒绝该前缀之外的路径，重写保留 `history`；映射 `apply` 为池形态时按配置档派生 `apply_<档>`/`apply_<档>_fallback` 池快照，扁平形态仍派生 `apply`/`apply_fallback` 扁平快照（两形态不混写，切换记 `history`）；写后必须 `dispatch --change <change> --key apply [--tier <档>]` 校验（池快照必传 `--tier <档>`；仅 `--model apply=` 整池扁平的扁平快照不做池形态过期判定，池快照仍按池成员判定）。
 
-**恢复摘要**：`recover --change <change>` 输出判段与当前组（组标题 + 本组未勾选任务原文，12 行 / 200 字符上限），替代全文读 `tasks.md` 与 `progress.md`；`registry=legacy` 明示且不推断 active，`parse=partial` 强制回读 `tasks.md`。脚本缺失或 exit 2 时，技能执行原人工检查项并在留痕注明「脚本未校验」，不阻断在途变更。
+**恢复摘要**：`recover --change <change>` 输出判段与就绪窗口（`WINDOW active=<n> received=<m>`=在途波 + 窗口 `TASK` 未勾选任务原文行、冲突/超限 `DEFER` 延后行，12 行 / 200 字符上限），替代全文读 `tasks.md` 与 `progress.md`；旧变更任务无 `范围：` 字段时回退 legacy 输出（`GROUP` 行按组序 + 未勾选 `TASK`），`registry=legacy` 明示且不推断 active，`parse=partial` 强制回读 `tasks.md`。脚本缺失或 exit 2 时，技能执行原人工检查项并在留痕注明「脚本未校验」，不阻断在途变更。
 
 **热路径读法（阶段首读 + 异常再读）**：两份 `refs/routing.md` 只在**阶段开工**读一次并立即由 `route-check` 自检接管；逐批次派发**不再重读**，仅在失配、三步回退、`/compact` 或新会话、快照缺失等异常时回读。热路径因此只剩：开工一次自检、每批次一次 `dispatch` + 一次派发；恢复走 `recover`，不全文读 `tasks.md`/`progress.md`。**压缩属异常**：压缩后首轮必须重读 `refs/routing.md` 并重跑 `dispatch`，不凭摘要里的路由值派发。
 
@@ -187,7 +187,7 @@ openspec archive <change>           # 评审通过后归档
 
 ### 执行半程（spec-apply 承载）
 
-执行双引擎：`subagent`（默认）每任务具名 fresh 子代理（`subagent(name="apply-<组>-<任务>")`——即返名、完成通知自动递送；提示自包含：任务原文、design 该组实现要点**逐字引用**、验证句、写范围、**栈对应 writer skill 加载指令**——从落档 design.md 决策记录点名，无从取得则重识别一次），组内并发（上限 `parallelism`）、组间串行，主会话按验证句 + diff 核对通过才勾选任务；`team`（可选，需根会话开启 Team 模式）Lead 用 `team_task_create` 发布任务板（`blocked_by`/`write_scopes`），具名 implementer CAS 认领（**任务卡含同款加载指令**），审核反馈走消息保留上下文；**无成员上限概念**（并发受 `maxActiveSubagents`/映射 `parallelism` 约束）；**未开启或创建失败回退 subagent 并留痕**；**引擎允许批次间切换（含 team↔subagent），切换与原因留痕**。
+执行双引擎：`subagent`（默认）每任务具名 fresh 子代理（`subagent(name="apply-<组>-<任务>")`——即返名、完成通知自动递送；提示自包含：任务原文、design 该组实现要点**逐字引用**、验证句、写范围、**栈对应 writer skill 加载指令**——从落档 design.md 决策记录点名，无从取得则重识别一次），auto 写范围就绪窗口跨组并发、波次收口（每波全回执→轻核对→干净窗口逐任务验证句+diff 通过才勾选）；step 保持组序；主会话按验证句 + diff 核对通过才勾选任务；`team`（可选，需根会话开启 Team 模式）Lead 用 `team_task_create` 发布任务板（`blocked_by`/`write_scopes`），具名 implementer CAS 认领（**任务卡含同款加载指令**），审核反馈走消息保留上下文；**无成员上限概念**（并发受 `maxActiveSubagents`/映射 `parallelism` 约束）；**未开启或创建失败回退 subagent 并留痕**；**引擎允许批次间切换（含 team↔subagent），切换与原因留痕**。
 
 **执行纪律（component:ai 实证沉淀）**：①**审核点与提交点分离**——任何模式完成后不自动提交，停留呈证（批次号/任务号/改动文件/验证输出摘要/diff stat）等用户审核确认，确认后才提交（用户明确豁免审核时除外；主会话核对通过 ≠ 审核通过）；②**干净窗口验收两步法**——确认无并发构建进程 + 验证任务无 SKIPPED 且真实 executed（如 gradle 口径 `N actionable tasks: N executed`），不以 BUILD SUCCESSFUL 字样判定通过；③**分仓提交**——嵌套独立 git 子仓的代码改动与根仓工件改动分别提交、不跨仓混提；④**真实凭据只经参数/环境变量传入进程**，绝不写入入库文件/日志/提交信息，凭据缺失以明确报错失败；⑤**执行期留痕与工件维护**——组收尾把 `code-design.md` 对应组段更新为终形态、运行规则以 R<n> 编号条目留痕（tasks.md 附录或 diff-matrix 执行期章）、证据落 `/tmp/<项目>-evidence/` 易失目录不入库。
 

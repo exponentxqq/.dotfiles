@@ -17,6 +17,12 @@ function changeName(prefix) {
   return `${prefix}-${process.pid}-${seq}`;
 }
 
+const stageDir = (change) => path.join('/tmp/spec-flow', change);
+function writeProgress(change, text) {
+  fs.mkdirSync(stageDir(change), { recursive: true });
+  fs.writeFileSync(path.join(stageDir(change), 'progress.md'), text);
+}
+
 test('recover：SEGMENT=plan（未落档）与归档 done', () => {
   const project = makeProject();
   try {
@@ -64,25 +70,28 @@ test('recover：当前最小编号未完成组与 tasks 全勾', () => {
 
 test('recover：legacy 登记簿、缺快照与只读', () => {
   const project = makeProject();
+  const change = changeName('recover-legacy');
   try {
-    const change = changeName('recover-legacy');
-    const dir = makeChange(project, change, { tasks: tasksDoc([pendingGroup(1, '组')]) });
-    fs.writeFileSync(path.join(dir, 'progress.md'), '# 台账\n\n| 任务 | 状态 |\n| --- | --- |\n| 1.1 | 在途 |\n');
+    makeChange(project, change, { tasks: tasksDoc([pendingGroup(1, '组')]) });
+    writeProgress(change, '# 台账\n\n| 任务 | 状态 |\n| --- | --- |\n| 1.1 | 在途 |\n');
     const result = runBin('recover', ['--change', change, '--repo', project], { cwd: project });
     assert.equal(result.code, 0);
     assert.match(result.stdout, /registry=legacy/);
     assert.match(result.stdout, /snapshot=missing/);
+    assert.match(result.stdout, /GROUP 1 组/);
+    assert.doesNotMatch(result.stdout, /^WINDOW /m);
     assert.equal(fs.existsSync(path.join('/tmp/spec-flow', change, 'routing.md')), false);
     assert.ok(result.stdout.trimEnd().split('\n').length <= 35);
   } finally {
     rmrf(project);
+    rmrf(stageDir(change));
   }
 });
 
 test('recover：大 tasks.md 输出仍有界，且含当前组任务行', () => {
   const project = makeProject();
+  const change = changeName('recover-big');
   try {
-    const change = changeName('recover-big');
     const groups = Array.from({ length: 6 }, (_, g) => ({
       n: g + 1,
       title: `大组 ${g + 1}`,
@@ -93,12 +102,12 @@ test('recover：大 tasks.md 输出仍有界，且含当前组任务行', () => 
     }));
     const tasks = tasksDoc(groups);
     const dir = makeChange(project, change, { tasks });
-    fs.writeFileSync(
-      path.join(dir, 'progress.md'),
+    writeProgress(
+      change,
       `# 台账\n\n${Array.from({ length: 36 }, (_, i) => `- T${Math.floor(i / 6) + 1}.${(i % 6) + 1} | scope=pkg/a.ts | agent=apply-x | state=done | at=2026-01-01T10:00+08:00 | src=receipt | route=opencode-go/deepseek-v4.1-flash | reason=${'核对通过'.repeat(120)}`).join('\n')}\n`,
     );
     assert.ok(fs.statSync(path.join(dir, 'tasks.md')).size > 10000);
-    assert.ok(fs.statSync(path.join(dir, 'progress.md')).size > 10000);
+    assert.ok(fs.statSync(path.join('/tmp/spec-flow', change, 'progress.md')).size > 10000);
 
     const result = runBin('recover', ['--change', change, '--repo', project], { cwd: project });
     assert.equal(result.code, 0);
@@ -111,6 +120,116 @@ test('recover：大 tasks.md 输出仍有界，且含当前组任务行', () => 
     assert.match(result.stdout, /VERDICT apply/);
   } finally {
     rmrf(project);
+    rmrf(stageDir(change));
+  }
+});
+
+test('recover：窗口 fixture 输出 WINDOW 与从就绪窗口继续', () => {
+  const project = makeProject();
+  const change = changeName('recover-window');
+  try {
+    makeChange(project, change, {
+      tasks: tasksDoc([
+        {
+          n: 1,
+          title: '第一组',
+          tasks: [{ id: '1.1', text: '改甲；范围：tools/spec-check/lib/a.mjs；验证：true' }],
+        },
+        {
+          n: 2,
+          title: '第二组',
+          tasks: [{ id: '2.1', text: '改乙；范围：tools/spec-check/lib/b.mjs；验证：true' }],
+        },
+      ]),
+    });
+    const result = runBin('recover', ['--change', change, '--repo', project], { cwd: project });
+    assert.equal(result.code, 0);
+    assert.match(result.stdout, /SEGMENT=apply/);
+    assert.match(result.stdout, /WINDOW active=0 tasks=2 ids=1\.1,2\.1 parallel=3/);
+    assert.match(result.stdout, /^TASK 1\.1 /m);
+    assert.match(result.stdout, /^TASK 2\.1 /m);
+    assert.match(result.stdout, /NEXT=执行：再加载 spec-apply，从就绪窗口继续（不重跑已完成任务）/);
+    assert.doesNotMatch(result.stdout, /^GROUP /m);
+    assert.ok(result.stdout.trimEnd().split('\n').length <= 35);
+    assert.ok(Buffer.byteLength(result.stdout) <= 6000);
+  } finally {
+    rmrf(project);
+    rmrf(stageDir(change));
+  }
+});
+
+test('recover：active 登记簿（含 src=receipt）输出 WINDOW active= 与本波在途 NEXT', () => {
+  const project = makeProject();
+  const change = changeName('recover-active');
+  try {
+    makeChange(project, change, {
+      tasks: tasksDoc([
+        {
+          n: 1,
+          title: '第一组',
+          tasks: [
+            { id: '1.1', text: '改甲；范围：tools/spec-check/lib/a.mjs；验证：true' },
+            { id: '1.2', text: '改乙；范围：tools/spec-check/lib/b.mjs；验证：true' },
+          ],
+        },
+      ]),
+    });
+    writeProgress(
+      change,
+      `${[
+        '# 派发登记簿',
+        '- T1.1 | scope=tools/spec-check/lib/a.mjs | agent=apply-1 | state=active | at=2026-01-01T10:00+08:00 | src=receipt | route=opencode-go/deepseek-v4.1-flash | tier=standard | reason=',
+        '- T1.2 | scope=tools/spec-check/lib/b.mjs | agent=apply-2 | state=active | at=2026-01-01T10:00+08:00 | src=dispatch | route=opencode-go/deepseek-v4.1-flash | tier=standard | reason=',
+      ].join('\n')}\n`,
+    );
+    const result = runBin('recover', ['--change', change, '--repo', project], { cwd: project });
+    assert.equal(result.code, 0);
+    assert.match(result.stdout, /WINDOW active=2 received=1 tasks=2 ids=T1\.1,T1\.2/);
+    assert.match(result.stdout, /^TASK T1\.1 /m);
+    assert.match(result.stdout, /^TASK T1\.2 /m);
+    assert.match(result.stdout, /NEXT=执行：本波在途 2/);
+    assert.doesNotMatch(result.stdout, /从就绪窗口继续/);
+    assert.doesNotMatch(result.stdout, /^GROUP /m);
+    assert.ok(result.stdout.trimEnd().split('\n').length <= 35);
+    assert.ok(Buffer.byteLength(result.stdout) <= 6000);
+  } finally {
+    rmrf(project);
+    rmrf(stageDir(change));
+  }
+});
+
+test('recover：窗口大 tasks 输出 ≤35 行/≤6KB 且含 WINDOW', () => {
+  const project = makeProject();
+  const change = changeName('recover-big-window');
+  try {
+    const groups = Array.from({ length: 6 }, (_, g) => ({
+      n: g + 1,
+      title: `窗口大组 ${g + 1}`,
+      tasks: Array.from({ length: 6 }, (_, i) => ({
+        id: `${g + 1}.${i + 1}`,
+        text: `需求描述${'补充说明'.repeat(30)}；范围：tools/spec-check/lib/g${g + 1}-t${i + 1}.mjs；验证：node -e "process.exit(0)"`,
+      })),
+    }));
+    makeChange(project, change, { tasks: tasksDoc(groups) });
+    writeProgress(
+      change,
+      `# 台账\n\n${Array.from({ length: 36 }, (_, i) => `- T${Math.floor(i / 6) + 1}.${(i % 6) + 1} | scope=tools/spec-check/lib/g${Math.floor(i / 6) + 1}-t${(i % 6) + 1}.mjs | agent=apply-x | state=done | at=2026-01-01T10:00+08:00 | src=receipt | route=opencode-go/deepseek-v4.1-flash | reason=${'核对通过'.repeat(120)}`).join('\n')}\n`,
+    );
+
+    const result = runBin('recover', ['--change', change, '--repo', project], { cwd: project });
+    assert.equal(result.code, 0);
+    const outputLines = result.stdout.trimEnd().split('\n');
+    assert.ok(outputLines.length <= 35, `recover 行数 ${outputLines.length} > 35`);
+    assert.ok(Buffer.byteLength(result.stdout) <= 6000, 'recover 输出超过 6KB');
+    assert.match(result.stdout, /^WINDOW active=0 tasks=3 ids=1\.1,1\.2,1\.3 parallel=3$/m);
+    assert.match(result.stdout, /^TASK 1\.1 /m);
+    assert.match(result.stdout, /^DEFER n=33 ids=/m);
+    assert.match(result.stdout, /NEXT=执行：再加载 spec-apply，从就绪窗口继续/);
+    assert.match(result.stdout, /registry=v4 active=0/);
+    assert.match(result.stdout, /VERDICT apply/);
+  } finally {
+    rmrf(project);
+    rmrf(stageDir(change));
   }
 });
 

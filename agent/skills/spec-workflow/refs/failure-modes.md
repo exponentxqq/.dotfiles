@@ -10,7 +10,7 @@
 | 恢复时 worktree 缺失或脏 | 按 worktree.md「恢复核对」处置：缺失但分支在 → 重建+装配+三方对齐核对；均无 → 问用户；脏 → 呈证问处置，不擅自清理 |
 | 压缩后路由漂移 / 路由快照缺失（`ROUTE-MISMATCH`/`ROUTE-LEGACY`） | 恢复协议先读 `/tmp/spec-flow/<change>/routing.md`；缺失或与阶段不符 → 按映射文件 + 笔记覆盖重建并写回（首选 `preflight-apply --write-snapshot` 或 `recover --write-snapshot`，写后 `route-check --snapshot` 校验），**重建完成前不派发**；执行侧细处置见 spec-apply 的 refs/failure-modes.md |
 | 自检脚本缺失 / exit 2 / `VERDICT unchecked` | 执行 SKILL.md 第二节对应的人工检查项（OpenSpec 根、git 事实、能力加载），并在进度笔记注明「**脚本未校验**」；**不把跳过当通过**，不阻断在途变更。脚本路径见 `tools/spec-check/README.md` |
-| `recover` 报 `parse=partial` 或 `registry=legacy` | `parse=partial`：必须回读 `tasks.md` 再判组，不凭报告派发；`registry=legacy`：按 v3 人工读取登记簿，**不推断 active/stalled**，不阻断在途变更 |
+| `recover` 报 `parse=partial` 或 `registry=legacy` | `parse=partial`：必须回读 `tasks.md` 再判就绪窗口/在途波（`WINDOW active=<n> received=<m>`=在途波），不凭报告派发；`registry=legacy`：按 v3 人工读取登记簿，**不推断 active/stalled**，不阻断在途变更；legacy tasks（旧变更 tasks 全无 `范围：`）→ `recover` 回退输出 `GROUP` 按组序，不阻断在途 |
 | 执行期失败（任务失败/审核被拒/路由回退/team 降级/凭据缺失） | 处置权威源 = skill spec-apply 的 refs/failure-modes.md，本 skill 不复述 |
 | 归档与收尾期失败（验证失败/verify-change 缺漏/rebase 冲突/push 被拒/删 worktree 门槛） | 处置权威源 = skill spec-done 正文红线表，本 skill 只指路 |
 

@@ -65,13 +65,13 @@
 
 1. **生成四件套 + 复制两份规划材料**：生成 `proposal.md`、`specs/<capability>/spec.md`（delta，保持既有 capability 路径）、`design.md`、`tasks.md`。`design.md` **逐断言承载 `code-design.md` 的深度契约**（①触达面 ②证据锚 ③接口与数据形状 ④决策 ⑤逐组要点 ⑥假设与未决项），落档时**逐条核对**通过后再继续；**决策记录须含栈识别结论**（writer skill 名与证据，SKILL.md 第六节）。**随后把 `/tmp/spec-flow/<change>/code-design.md` 与 `diff-matrix.md`（串行 `decisions.md`）复制入 `openspec/changes/<change>/`**——**落档副本自此为权威**（执行期组段终形态化、R<n> 留痕与接续恢复读它；`/tmp` 侧原件不再维护；`explore.md`/`line-a.md`/`line-b.md` 不入库）。**界面演示已触发时**（`code-design.md` 含「阶段 1.75 界面演示」附录），把 `/tmp/spec-flow/<change>/demos/` **整目录**复制入 `openspec/changes/<change>/demos/`（保留文件名，空目录视为缺失）；未触发则不建 `demos/`。
 2. **`tasks.md` 必须满足执行批次契约**（硬约束，后续执行直接依赖）：
-   - 以 `## N. 组名` 编号分组表达**执行批次**；`N` 递增即执行顺序，**组间严格串行**。
-   - **组即执行审核批次**：组内单任务是合法常态（单任务因依赖或写冲突单独成组时不强行拆并）；分组粒度**兼顾用户审核节奏**。
-   - **组内任务互不依赖、可并行**：不得含互为前置、或写同一文件/同一目录的多个任务；有此情况必须拆到不同组。
+   - 以 `## N. 组名` 编号分组表达**执行批次**；`N` 递增；**组=审核/提交批次，不限定执行顺序**（step 按组序；auto 按就绪窗口跨组并发）。
+   - **组即审核/提交批次**：组内单任务是合法常态（单任务因依赖或写冲突单独成组时不强行拆并）；分组粒度**兼顾用户审核节奏**。
+   - **组内任务互不依赖、可并行**：组内写范围不相交（且 `范围：` 不相交）；不得含互为前置或写同一文件的多个任务；有此情况必须拆到不同组。
    - 已加载 writer skill 时，任务拆分粒度**同时满足该 skill 的拆分规定**（**引名不复述数值**，防双源漂移）。
-   - 每任务一行 `- [ ] N.M <一句可执行描述>；验证：<验证句>`；描述须**引用该任务触达文件在 `code-design.md` 触达面清单中的条目编号**（硬契约，「组内不写同一文件」据此机械化核对）。
+   - 每任务一行 `- [ ] N.M <一句可执行描述>；范围：<仓内相对路径>；验证：<验证句>`；描述须**引用该任务触达文件在 `code-design.md` 触达面清单中的条目编号**（T 编号与 `范围：` 字段并存，硬契约）；**`范围：` 是就绪窗口唯一机械输入**：位于 `；` 段内、`；验证：` 前，多路径逗号分隔、目录以 `/` 结尾，禁 brace/glob/绝对路径/`..`，零写仓写 `范围：无`，**精确到文件粒度**（防同目录假冲突损失并发）。就绪窗口 = 各任务 `范围：` 无重叠才同窗、冲突自动延后；全无 `范围：` 的旧变更回退组序（legacy）；step-task/step-group 保持组序与停留语义。
    - **验证句**必须是第三方可核对的（具体命令、文件路径+断言、可观察输出），禁止「已实现」「工作正常」这类空话。例：`验证：python3 -c "import yaml;d=yaml.safe_load(open('x.yaml'));assert 'models' in d"` 退出码 0；或 `验证：grep -n 'spec-plan' agent/skills/README.md 命中且表格行存在`。
-   - 同组并行 ≤ 映射文件 `parallelism`（缺键按 3），超出则拆组；两引擎同受在线并发上限约束。
+   - **单组任务数 ≤ 映射文件 `parallelism`（缺键按 3）**（step 模式并发上限），超出则拆组；**auto 并发上限由映射 `parallelism` 与在线上限共同约束**。
 3. **分歧点提问**：工件之间存在取舍、design 有多种方案、需求有歧义时，一次问清；不自行拍板。**阶段 1.7 设计线与 1.72 质疑线上浮的待决项并入此处**（见「附：代码设计环节（阶段 1.7）」与 [challenge.md](challenge.md) 的上浮接线），不新开通道。
 4. **校验（两段式）**：先机械断言两份落档材料已在变更目录——`test -f openspec/changes/<change>/code-design.md` 与 `test -f openspec/changes/<change>/diff-matrix.md`（串行 `decisions.md`），任一缺失回到第 1 步补复制（`openspec validate` 只认工件结构，不覆盖附加文件）；再跑 `openspec validate <change> --strict`，必须退出码 0 且无 error/warning。任一不通过则修工件重跑，**不得带病落档**。
    - **界面演示产物断言（条件项）**：`code-design.md` 含「阶段 1.75 界面演示」附录时，`test -d openspec/changes/<change>/demos && test -n "$(ls -A openspec/changes/<change>/demos/)"` 退出码 0，且该目录随第 7 步一并 `git add`；未触发则跳过本行并在 `design.md` 决策记录留未触发判定；若 `demos/` 下存在子目录（页套），则 `test -f <子目录>/index.html` 退出码 0。
