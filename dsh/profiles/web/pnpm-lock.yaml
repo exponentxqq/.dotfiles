@@ -44,6 +44,9 @@ importers:
       dsh-plugin-project-mcp:
         specifier: github:exponentxqq/dsh-plugins#v1.7.0&path:plugins/project-mcp
         version: https://codeload.github.com/exponentxqq/dsh-plugins/tar.gz/bd8aabf5f8450bf7939a1a0c23330e0ae6dda186#path:plugins/project-mcp
+      dsh-plugin-provider-login:
+        specifier: link:/home/xuqinqin/develop/person/dsh-plugins/plugins/provider-login
+        version: link:../../../../xuqinqin/develop/person/dsh-plugins/plugins/provider-login
       dsh-plugin-session-tool-toggle:
         specifier: github:exponentxqq/dsh-plugins#v1.7.0&path:plugins/session-tool-toggle
         version: https://codeload.github.com/exponentxqq/dsh-plugins/tar.gz/bd8aabf5f8450bf7939a1a0c23330e0ae6dda186#path:plugins/session-tool-toggle
