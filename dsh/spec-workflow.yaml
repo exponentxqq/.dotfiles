@@ -19,9 +19,9 @@ models:
     model: glm-5.4
     fallback: { provider: deepseek-official, model: deepseek-flash } # 异家兜底
   lineB:
-    provider: deepseek-official
-    model: deepseek-flash
-    fallback: { provider: opencode-go, model: deepseek-v4.1-flash }
+    provider: opencode-go
+    model: deepseek-v4.1-flash
+    fallback: { provider: deepseek-official, model: deepseek-flash }
   panel:
     provider: zai-coding-cn
     model: glm-5.4
@@ -31,9 +31,9 @@ models:
     model: deepseek-flash
     fallback: { provider: zai-coding-cn, model: glm-5.4 }
   challenge:
-    provider: zai-coding-cn
-    model: glm-5.4
-    fallback: { provider: deepseek-official, model: deepseek-flash } # 异家兜底
+    provider: openai-codex
+    model: gpt-6.2-sol
+    fallback: { provider: zai-coding-cn, model: glm-5.4 } # 异家兜底
   apply:
     pool:
       light:

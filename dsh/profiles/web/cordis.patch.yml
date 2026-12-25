@@ -28,30 +28,14 @@
       opencode-go:
         apiKeyEnv: OPENCODE_GO_API_KEY
         reasoning: max
-        # 目录收窄：models 整体替换内置 28 模型目录（未设字段从同 id 已安装模型取默认），
-        # 仅保留 deepseek 系列与 Kimi K3
         models:
           - id: deepseek-v4-pro
-          # 服务端 2026-12-14 起把该 ID 重指向 1214 版（能力/价格等字段随 ID 走、未变，已对照
-          # /models 元数据核实）；内置 pi-ai 目录 name 停留在 "DeepSeek V4.1 Flash 1017"，
-          # 显式覆盖 name 跟随当前版本。请求模型 ID 不变，spec-workflow 路由与
-          # subagent 白名单无需改动。dsh/pi-ai 目录收录 1214 名后本覆盖与之等价、可留可删。
           - id: deepseek-v4.1-flash
             name: DeepSeek V4.1 Flash 1214
           - id: kimi-k3
       zai-coding-cn:
         apiKeyEnv: ZAI_CODING_CN_API_KEY
         reasoning: max
-        # 内置 pi-ai 目录（随 dsh 版本发布）落后于套餐新模型：目录外新模型只能显式声明
-        # （models 整体替换内置目录；只写 id 的条目从同 id 内置条目继承
-        # name / input / 图片限制等字段）。该端点 compat 自动探测把
-        # supportsReasoningEffort 判成 false，故新旗舰必须显式 compat，否则不下发
-        # reasoning_effort。注意 zaiToolStream 是 withhold 字段：profile 里声明
-        # 会让整个模型条目被拒（deferred 读取静默剔除、UI 不显示该模型），而
-        # baseURL 探测恒为 false——目录外模型拿不到 tool_stream，与 zcode-plan
-        # 通道的 glm-5.4 行为一致，属 pi-ai 目录收录前的过渡代价；pi-ai 目录
-        # 收录后把 glm-5.4 条目改成只写 id 继承即可。升级 dsh / pi-ai 后复核
-        # 本列表（新增模型不会自动出现）。
         models:
           - id: glm-5.4
             name: GLM-5.4
@@ -251,6 +235,17 @@
       # 在**任何项目**的会话内都可写——不再逐个主根播种。
       - ~/.cache
       - /tmp
+      # pnpm 统一 store（identity 挂载、容器内外同形）：pnpm install/add 必写它，而沙箱
+      # workspace-write 白名单默认不含——不授权则会话内任何安装必被拦（EACCES）。
+      # 必须绝对路径：~ 会跨环境双解析（容器解析成 /home/docker），挂载点是 /home/xuqinqin 形态。
+      - /home/xuqinqin/.local
+      # buildx 客户端状态目录（docker 仓 dsh 容器把它 identity 挂载为 rw，DOCKER_CONFIG 指向
+      # 宿主 ~/.docker，见 docker/compose/tools.yml 的 dsh volumes）：docker compose build 每次
+      # build 都写 activity/，docker buildx create / use 写 instances/ 与 current。沙箱
+      # workspace-write 白名单默认不含 ~/.docker——不授权则重演 2026-11-15~12-17 的
+      # "failed to update builder last activity time: permission denied"（16 例）。
+      # 同样必须绝对路径（identity 挂载点是 /home/xuqinqin 形态，~ 在容器内解析成 /home/docker）。
+      - /home/xuqinqin/.docker/buildx
 # 阶段级模型路由白名单：dsh/spec-workflow.yaml 的 models 路由必须是本列表子集，
 # 覆盖 zai / zai-coding-cn / zcode-plan / opencode-go / deepseek-official 常用路由。
 # 注：tool-subagent.modelSelectionSettings 已由 agent 预设层（cordis/standard/ptc）
@@ -275,6 +270,8 @@
         model: deepseek-v4.1-flash
       - provider: deepseek-official
         model: deepseek-flash
+      - provider: openai-codex
+        model: gpt-6.2-sol
 - id: subagent
   name: "@deepseek-ai/dsh-subagent"
   config:
@@ -299,11 +296,6 @@
   name: dsh-context
   config:
     defaultOverviewRange: 30d
-- id: agent-default-model
-  name: "@deepseek-ai/dsh-agent-default-model"
-  config:
-    provider: zcode-plan
-    model: glm-5.3
 - id: speech-to-text
   name: "@deepseek-ai/dsh-experimental-speech-to-text"
   config:
@@ -324,3 +316,38 @@
   name: "@deepseek-ai/dsh-client-locale"
   config:
     preference: zh
+- id: codex-subscription
+  name: dsh-codex-subscription
+  config:
+    webProvidersManagedByDsh: true
+    webSearchFallbackProvider: deepseek-search-api
+    webFetchFallbackProvider: deepseek-fetch-api
+    disabledModels:
+      - gpt-6.2-astra
+      - gpt-6.1-sol
+      - gpt-6-astra
+      - gpt-6-sol
+      - gpt-reserve
+      - gpt-5.6-luna
+    composerModelPicker: auto
+    reviewModel: official
+    connectors: off
+    contextMode: custom
+    imageSketch: false
+    imageSketchAgent: false
+    customContextModels:
+      gpt-6.3-astra: 872000
+      gpt-6.2-astra: 872000
+      gpt-6.2-sol: 872000
+      gpt-6.1-terra: 872000
+      gpt-6.1-sol: 872000
+      gpt-6-astra: 872000
+      gpt-6-sol: 872000
+      gpt-6-luna: 872000
+      gpt-5.6: 872000
+      gpt-reserve: 872000
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: zcode-plan
+    model: glm-5.3
